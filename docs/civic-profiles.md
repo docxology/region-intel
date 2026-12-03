@@ -9,11 +9,10 @@ The [completed extraction](region-intel.md) and [deployment contract](deployment
 describe current ownership and dispatch. This guide covers the identity contract
 and the lower-level compatibility boundaries.
 
-Crescent City and Davis are independently configured consumers of the shared
-package. Shared methods consume a validated `civic-profile/v1` contract rather
-than silently importing Crescent identity and policy. Synthetic non-Pacific
-fixtures test additional isolation cases; each real deployment retains its own
-source-access, corpus and publication receipts.
+Crescent City, Davis, and Reno configure the shared package independently.
+The validated `civic-profile/v1` contract supplies the selected identity and
+policy. Synthetic non-Pacific fixtures exercise additional isolation cases.
+Each deployment keeps its own source-access, corpus, and publication receipts.
 
 `src/civic_profile.ts` owns the public configuration schema. It rejects unknown
 fields, control characters, credential-bearing URLs, unsupported providers,

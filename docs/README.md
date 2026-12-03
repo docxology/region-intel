@@ -1,13 +1,10 @@
-> Shared platform documentation. Crescent-specific examples describe the
-> compatibility preset. Regional configuration and retained evidence belong to
-> the consuming deployment; see [deployments](https://github.com/docxology/region-intel/blob/main/docs/deployments.md).
-
 # Region Intel documentation
 
 Shared methods and the retained Crescent compatibility preset are documented
-here. Regional configuration, public evidence and deployments are maintained in
-the [Crescent](https://github.com/docxology/crescent-city-intel/tree/main/docs)
-and [Davis](https://github.com/docxology/davis-ca-intel/tree/main/docs) consumers.
+here. Each consumer maintains its regional configuration, public evidence, and
+delivery guides. [Crescent City](https://github.com/docxology/crescent-city-intel/tree/main/docs) ·
+[Davis](https://github.com/docxology/davis-ca-intel/tree/main/docs) ·
+[Reno](https://github.com/docxology/reno-nv-intel/tree/main/docs)
 
 Documentation for the pipeline covers scraping, verification,
 export, web viewer, RAG chat, streaming, monitoring, alerting, structured
@@ -24,6 +21,7 @@ The [Crescent compatibility guide](reference-application.md) documents the retai
 | [Regional methods manuscript](manuscript/README.md) | Shared architecture without inherited empirical findings |
 | [Setup Guide](setup.md) | Step-by-step installation and first-run instructions |
 | [Architecture](architecture.md) | System design, data flow diagrams, full module dependency graph |
+| [Module guides](modules/README.md) | Shared methods, their inputs, and their output surfaces |
 | [Configuration](configuration.md) | All env vars, constants, and tuning parameters |
 | [API Reference](api-reference.md) | Selected module exports; OpenAPI is the HTTP route authority |
 | [Generated Configuration](generated/configuration.md) | Environment reads derived from TypeScript source, including explicit dynamic-read limits |
@@ -34,31 +32,9 @@ The [Crescent compatibility guide](reference-application.md) documents the retai
 | [Roadmap](roadmap.md) | Future priorities, dependencies, and delivery sequence |
 | [Open Backlog](TODO.md) | Minor, medium, and major improvement scopes with acceptance criteria |
 | [Manuscript rendering and verification](manuscript.md) | Shared offline example, regional review packets, and the retained reference hydration path |
+| [Offline example](examples/README.md) | Run the synthetic profile and locate its CSV, JSON, and figure inputs |
 | [Crescent reference study](archive/crescent-manuscript/README.md) | Historical source edition with its original claim ledger |
 | [Contributing](CONTRIBUTING.md) | Development practices for the shared package |
-| **Module Guides** | |
-| [Scraping](modules/scraping.md) | Browser, TOC, content extraction, and scraper orchestrator |
-| [Verification](modules/verification.md) | Local custody/replay, current TOC, live sample, and publication binding |
-| [Artifact Contracts](modules/artifact-contracts.md) | Shared family validators, explicit migrations and derived-fact byte custody |
-| [Lineage and Source Review](modules/source-review.md) | Retained section changes, primary-document review, directory corrections and coverage limits |
-| [Export](modules/export.md) | JSON, Markdown, plain text, and CSV output |
-| [GitHub Pages](modules/pages.md) | Bounded static snapshots, provenance, and deployment workflow |
-| [GUI](modules/gui.md) | Web viewer, API routes, search engine, analytics, alerts dashboard |
-| [LLM](modules/llm.md) | Ollama, ChromaDB, embeddings, RAG pipeline, streaming SSE |
-| [Shared](modules/shared.md) | Paths resolution, data loading, Porter stemmer, readability, fuzzy search |
-| [Logger](modules/logger.md) | Structured logging with levels, timestamps, module tags |
-| [Domains](modules/domains.md) | 12 civic intelligence domains with code cross-references |
-| [Monitoring](modules/monitoring.md) | Code change detection, news, and government meeting monitors |
-| [Alerts](modules/alerts.md) | 20 real-time alert monitors + composite severity + alert analytics |
-| [Expansion Monitors](modules/expansion-monitors.md) | Permit/report catalogs, harbor posts, fuel observations, and configured vessel traffic |
-| [USCG Broadcasts](modules/uscg_broadcasts.md) | Public District 11 notices and North Coast relevance |
-| [Events](modules/events.md) | Occurrence dates, publication timestamps, bounded discovery, and calendar exports |
-| [Corpus Intelligence](modules/corpus-intelligence.md) | Section graph, word statistics, and recorded amendment chronology |
-| [Geo-Intel](modules/geo-intel.md) | Transferable municipality geo-intel contract + tiles-free map-ready feature view |
-| [Geo-Observations](modules/geo-observations.md) | Live hazard-observation envelope for GEO-INFER + the geo contract drift guard |
-| [Readability](modules/readability.md) | Flesch-Kincaid scoring, bounded run history, and trend analytics |
-| [Additional Intelligence](modules/v2-intelligence.md) | Structured queries, legal parser, fuzzy search, streaming, and analytics |
-| [API Middleware](modules/api.md) | Rate limiting, API key authentication, request logging |
 
 ## Quick Links
 

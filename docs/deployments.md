@@ -26,11 +26,10 @@ remain visible; an empty result does not establish absence of hazards.
 
 ## Command routing
 
-Both consumers use the same dispatcher, but locality-specific features retain
-their actual admission and presentation. Source entry points below live in the
-installed package, never in a copied consumer `src/` tree.
+Each consumer uses the shared dispatcher with its own local admission and
+presentation. The source entry points below live in the installed package.
 
-| Command or surface | Crescent compatibility profile | Alternate regional profile, including Davis |
+| Command or surface | Crescent compatibility profile | Alternate profiles, including Davis and Reno |
 | --- | --- | --- |
 | `validate`, `status`, `civic:profile`, `region:config` | Configuration, output identity and installed-package admission | Same shared admission; not a provider or model readiness check |
 | `scrape`, `verify`, `export`, `index`, `query`, `chat` | Installed source entry points | Same shared methods with selected profile and owned roots |
@@ -60,13 +59,17 @@ fisheries and coastal vessel feeds are excluded from its enabled roster.
 Unenabled provider policy fields in the v1 full policy schema are inert; they
 must not be described as Davis coverage.
 
+Reno selects its own civic profile, collection policy, and allowed monitors.
+Its retained City Title 18 PDF and text checks follow the consumer's document
+catalog and extraction toolchain. [Reno operating and verification guide](https://github.com/docxology/reno-nv-intel/blob/main/docs/reproducibility.md)
+
 ## Manuscript and documentation
 
 The [shared methods manuscript](manuscript/README.md) covers package architecture and the offline synthetic corpus example. The [retained Crescent study](archive/crescent-manuscript/README.md) has its own evidence ledger and dated scope. Regional manuscripts cite their own input artifacts. [Manuscript verification](manuscript.md) documents the external renderer and the distinct regional publication receipts.
 
 ## Workflows and publication
 
-The shared repository runs `.github/workflows/core.yml` for core qualification.
+The shared qualification steps are defined in [core.yml](../.github/workflows/core.yml).
 Its guarded legacy delivery workflows are compatibility examples. Each consumer
 owns `validate.yml`, `pages.yml` and `weekly.yml`. A consumer main push triggers
 acceptance and Pages delivery; the workflow may collect live sources before
@@ -76,8 +79,8 @@ See [operations](operations.md) for exact local checks and evidence to retain.
 ## Upgrade
 
 Change the dependency to a reviewed full Git SHA, run `bun install` and commit
-the resulting `bun.lock`. Re-run consumer acceptance for both regions and the
-shared gate for that core SHA. An upgrade must not silently reuse a data root
+the resulting `bun.lock`. Run the shared gate for that core SHA and re-run
+acceptance in each consumer adopting it. An upgrade must not silently reuse a data root
 bound to a different profile. No mutable branch or local `file:` dependency is
 used in published deployment manifests.
 

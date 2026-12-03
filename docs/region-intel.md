@@ -1,8 +1,8 @@
 # Repository extraction
 
-The shared implementation now lives in `docxology/region-intel`. Both
-`docxology/crescent-city-intel` and `docxology/davis-ca-intel` are consumers of the
-same pinned package. See [the deployment contract](deployments.md).
+The shared implementation lives in `docxology/region-intel`. Crescent City,
+Davis, and Reno consume it through pinned dependencies in their own
+repositories. [Deployment contract](deployments.md)
 
 ## Ownership
 

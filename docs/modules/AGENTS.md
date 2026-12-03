@@ -3,6 +3,7 @@
 ## Overview
 
 Per-module documentation. Each file covers one logical component of the system.
+Keep reader navigation current in the [module index](README.md).
 
 ## Files
 
@@ -25,6 +26,8 @@ Per-module documentation. Each file covers one logical component of the system.
 | `v2-intelligence.md` | `structured_queries.ts`, `legal_parser.ts`, `alert_analytics.ts`, `analytics_backend.ts`, `manuscript_variables.ts` |
 | `geo-intel.md` | `geo.ts`, `geo_view.ts`, `domains/scholarly_context.ts` |
 | `geo-observations.md` | `geo_observations.ts`, `scripts/run-geo-observations.ts`, `scripts/check-geo-sync.ts` |
+| `corpus-intelligence.md` | `section_graph.ts`, `word_frequency.ts`, `section_longevity.ts` |
+| `events.md` | `events.ts` and calendar exports |
 | `api.md` | `api/middleware.ts`, `notifications/push.ts` |
 | `readability.md` | `readability_history.ts` (scorer `shared/readability.ts` documented in `shared.md`), `lifeos_bridge.ts` |
 
