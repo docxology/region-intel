@@ -8,3 +8,5 @@ metadata. Put navigation and context for later readers in this index.
 Use the [maintained manuscript guidance](../manuscript/AGENTS.md) for changes to
 the shared methods paper. Use the [reference manuscript documentation](../manuscript.md#retained-reference-manuscript)
 to identify the archived edition.
+See the [Crescent study maintenance guide](crescent-manuscript/AGENTS.md)
+for the edition files and compatibility procedure.
