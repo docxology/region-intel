@@ -17,7 +17,9 @@ Comprehensive project documentation covering architecture, all src/ modules, API
 | `region-intel.md` | Completed extraction and shared versus consumer ownership |
 | `api-reference.md` | Selected module exports; OpenAPI is the HTTP route authority |
 | `configuration.md` | All environment variables, constants, and tuning parameters |
-| `generated/` | Source-derived configuration/export declarations and structural OpenAPI HTTP inventory; regenerate through `scripts/generate-docs.ts` |
+| [Generated inventories](generated/AGENTS.md) | Source authorities and regeneration checks |
+| [Crescent reference archive](archive/AGENTS.md) | Historical source and evidence custody |
+| [Documentation assets](assets/AGENTS.md) | Editorial provenance and manuscript diagram checks |
 | [Module index](modules/README.md) | Detailed guides and their [source map](modules/AGENTS.md) |
 
 ## Updating Docs
