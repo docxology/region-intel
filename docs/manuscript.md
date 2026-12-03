@@ -3,8 +3,9 @@
 Region Intel owns generic manuscript admission, evidence projection, numerical
 profiling, figure production, output custody and external-template orchestration.
 Regional consumers own their prose, bibliography, claim ledger, artwork and
-accepted public evidence. The retained Crescent reference paper is distinct from
-the independently authored Davis software/corpus case study.
+accepted public evidence. The retained Crescent reference paper, the Davis
+software and corpus case study, and the Reno edition study each have their own
+authored sources and evidence scope.
 
 ## Regional publication backend
 

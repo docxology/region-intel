@@ -9,8 +9,8 @@ select identity, sources, eligible monitors, evidence roots and operating policy
 through `region-deployment/v1`. They import the shared runner instead of copying
 implementation. See [deployment methods](docs/deployments.md).
 
-Crescent City is the retained reference preset (including the authored
-Quadruplicate GUI/Pages); Davis is an independent inland deployment. The
+Crescent City is the retained reference preset with the authored Quadruplicate
+GUI and Pages. Davis and Reno are independently configured deployments. The
 architecture below describes the reference preset, not universal geographic
 coverage. Alternate regions require configured source policies and independent
 corpus/vector/output identities. All tests/application commands use Bun. The
