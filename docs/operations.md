@@ -8,7 +8,10 @@ runtime and repository-admission contract for every source command.
 
 ## Start from an independent clone
 
-Clone `docxology/crescent-city-intel` or `docxology/davis-ca-intel`. In that checkout:
+Start with the independent checkout for the target region.
+[Crescent City](https://github.com/docxology/crescent-city-intel/tree/main/docs) ·
+[Davis](https://github.com/docxology/davis-ca-intel/tree/main/docs) ·
+[Reno](https://github.com/docxology/reno-nv-intel/tree/main/docs)
 
 ```sh
 bun install --frozen-lockfile
@@ -18,10 +21,10 @@ bun run pages:export
 bun run pages:validate -- .pages
 ```
 
-This uses the tracked accepted public seed without requiring a neighboring
-core checkout, model server or new live acquisition. Read `docs/edition.md` for
-the seed's exact municipality, verification time and input hashes. Output paths
-are consumer-owned; `.pages/` and `output/` remain generated local artifacts.
+These checks use each consumer's retained public inputs. Crescent City and
+Davis record their accepted code seed in `docs/edition.md`. Reno documents its
+retained source and extraction checks in its [operating guide](https://github.com/docxology/reno-nv-intel/blob/main/docs/reproducibility.md).
+Each checkout owns its generated `.pages/` and `output/` paths.
 
 `bun run gui` serves the local interface, normally on port 3000. Static code
 search uses the accepted public projection. Local GUI corpus search instead
@@ -100,4 +103,4 @@ need their own check; a passing local export is not evidence of hosted success.
 | Source report says `not-checked` | Run the applicable collector; source discovery alone may only describe configuration |
 | Pages validation fails | Re-export from unchanged accepted inputs, retain the failure and inspect identity/hash/member differences; do not bless stale output |
 | RAG is unavailable | Check actual model/vector services and profile-bound index separately from deterministic corpus and Pages checks |
-| Renderer cannot find adapter or source | Point the template project at the shared checkout, following [manuscript rendering](manuscript.md); the consumers contain application notes only |
+| Renderer cannot find adapter or source | For the shared methods paper, point Template at the shared checkout. For a regional paper, follow that consumer's manuscript guide and the [regional renderer setup](manuscript.md#regional-publication-backend). |

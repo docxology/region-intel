@@ -6,25 +6,28 @@ Generic adapters, algorithms, APIs, interfaces, contracts, tests and method
 documentation belong in this repository. Regional identity, policy, evidence,
 source rights and delivery workflows belong in the corresponding thin consumer.
 Read the [deployment contract](deployments.md) before changing that seam.
-Keep the two consumers on reviewed immutable package commits; a local core edit
-does not update their installed dependencies.
+Regional consumers install reviewed immutable package commits. An upgrade is
+made and checked in each consumer's own checkout.
 
 ## Getting Started
 
-1. Fork and clone the repository
-2. Follow [docs/setup.md](setup.md) to set up your environment
-3. Run `bun run validate` to verify strict types, deterministic tests, contracts, and generated state
+Clone the shared repository and follow its Bun and Chromium setup.
+[Setup guide](setup.md#step-1-install-dependencies)
 
 ## Development Workflow
 
 ```bash
-bun install --frozen-lockfile     # Install locked dependencies
-bunx playwright install chromium # Install the browser for render tests
-bun run source-discovery         # Refresh optional generated registry evidence
-bun run test:typecheck           # Strict tests/source typecheck
-bun test                         # Run deterministic tests
-bun run gui                      # Launch web viewer for manual testing
+bun install --frozen-lockfile
+bun run typecheck
+bun run test:typecheck
+bun run test
+bun run docs:check
 ```
+
+Run the full shared gate with `bun run validate` after installing Chromium.
+For a documentation edit, `bun run docs:check` verifies documented command
+names and the generated inventories. Regional checks use the selected
+consumer's own fixture, configuration, and Pages export. [Operations](operations.md)
 
 ## What to Contribute
 
@@ -63,8 +66,9 @@ When modifying source code:
 2. If adding new exports, update `docs/api-reference.md`
 3. If adding new config parameters, update `docs/configuration.md`
 4. If changing module relationships, update `docs/architecture.md`
-5. Run `bun run docs:generate` and `bun run docs:check`; commit the generated
-   `.github/README.md` with its root authority and any changed inventories
+5. Run `bun run docs:generate` when changing root `README.md`, OpenAPI or
+   source inventory inputs. Commit the affected generated files with their
+   sources and run `bun run docs:check`.
 6. Check the affected installed consumers and freshly exported Pages artifacts;
    see [operations](operations.md) for the separate acceptance scopes
 
