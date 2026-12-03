@@ -125,7 +125,7 @@ uv run --no-sync python scripts/pipeline/stage_03_render.py --project working/re
 uv run --no-sync python scripts/pipeline/stage_04_validate.py --project working/region-intel
 ```
 
-Find the combined PDF in `output/pdf/`, HTML at `output/web/index.html`, and validation and provenance reports in `output/reports/` within the project checkout. The shared methods manuscript uses the synthetic fixture and conceptual diagram. Its checks measure artifact integrity and observed fixture structure.
+Find the combined PDF in `output/pdf/`, HTML at `output/web/index.html`, and validation and provenance reports in `output/reports/` within the project checkout. When copying the HTML reader, keep `output/web/` and `output/figures/` together in their original relative layout so the architecture diagram remains available. Include `output/offline-corpus/` when sharing the CSV and JSON used to reproduce the fixture results. The shared methods manuscript uses the synthetic fixture and conceptual diagram. Its checks measure artifact integrity and observed fixture structure.
 
 ## Publication checks
 
