@@ -24,16 +24,15 @@ The [Crescent compatibility guide](reference-application.md) documents the retai
 | [Module guides](modules/README.md) | Shared methods, their inputs, and their output surfaces |
 | [Configuration](configuration.md) | All env vars, constants, and tuning parameters |
 | [API Reference](api-reference.md) | Selected module exports; OpenAPI is the HTTP route authority |
-| [Generated Configuration](generated/configuration.md) | Environment reads derived from TypeScript source, including explicit dynamic-read limits |
-| [Generated Exports](generated/exports.md) | Qualified source export names and declaration hashes |
-| [Generated HTTP Inventory](generated/http.md) | Structurally parsed route methods, authentication, parameters and response media |
+| [Generated documentation inventories](generated/README.md) | References derived from TypeScript and OpenAPI |
 | [Region-Intel](region-intel.md) | Completed repository split and shared versus consumer ownership |
 | [Project Review](project-review.md) | Current-state findings, cleanup decisions, and verification receipts |
 | [Roadmap](roadmap.md) | Future priorities, dependencies, and delivery sequence |
 | [Open Backlog](TODO.md) | Minor, medium, and major improvement scopes with acceptance criteria |
 | [Manuscript rendering and verification](manuscript.md) | Shared offline example, regional review packets, and the retained reference hydration path |
 | [Offline example](examples/README.md) | Run the synthetic profile and locate its CSV, JSON, and figure inputs |
-| [Crescent reference study](archive/crescent-manuscript/README.md) | Historical source edition with its original claim ledger |
+| [Crescent reference archive](archive/README.md) | Historical implementation and original manuscript sources |
+| [Illustrations and provenance](assets/README.md) | Shared editorial artwork and the methods diagram |
 | [Contributing](CONTRIBUTING.md) | Development practices for the shared package |
 
 ## Quick Links
