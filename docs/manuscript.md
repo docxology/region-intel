@@ -43,8 +43,8 @@ bun run manuscript:bundle
 bun run manuscript:validate-render -- --bundle
 ~~~
 
-On the local GitVault installation, verify both interpreter prefixes and keep
-source, dependencies, TMP and caches on that mounted volume. The consumer's Bun
+For local renders, verify both interpreter prefixes and keep
+source, dependencies, TMP and caches in approved storage. The consumer's Bun
 toolchain is unchanged. Native work uses a fresh ignored namespace under the
 selected template's output/region-intel-builds directory, satisfying the
 template's confined offline asset writer. Failed native work is retained.
