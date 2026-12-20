@@ -3,8 +3,8 @@
 Use a regional consumer for local operation and `region-intel` for shared-method
 development. Read [deployments](deployments.md) for command routing and
 [configuration](configuration.md) for environment settings. Install the frozen
-lockfile with Bun; CI pins Bun 1.4.2. On GitVault, follow its enclosing storage,
-runtime and repository-admission contract for every source command.
+lockfile with Bun; CI pins Bun 1.4.2. Use the selected checkout’s storage and
+runtime policies. Verify ownership before starting source work.
 
 ## Start from an independent clone
 
