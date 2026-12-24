@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { outputRoot } from "./shared/paths.js";
 import { createLogger } from "./logger.js";
+import { classifyMarineSeverity, type BuoyObservation } from "./alerts/ndbc_marine.js";
 
 const log = createLogger("alert_correlation");
 
@@ -107,10 +108,18 @@ function severityFor(source: CorrelationSource, r: Record<string, unknown>): str
       const mag = typeof r.magnitude === "number" ? r.magnitude : typeof r.mag === "number" ? r.mag : 0;
       return mag >= 6 ? "WARNING" : "WATCH";
     }
-    case "weather": return str(r.severity) || "advisory";
+    // The monitor persists its own `advisory|watch|warning` tier alongside the
+    // CAP enum; the pair specs use the composite WARNING/WATCH vocabulary.
+    case "weather": {
+      const tier = str(r.severityLevel).toLowerCase();
+      if (tier === "warning" || tier === "watch" || tier === "advisory") return tier.toUpperCase();
+      return str(r.severity) || "advisory";
+    }
     case "airquality": return str(r.level) || "CALM";
     case "wildfire": return str(r.level) || (r.hasEvacuationOrders === true ? "WARNING" : "ADVISORY");
-    case "marine": return str(r.level) || "CALM";
+    // Marine history rows are raw buoy observations, so derive the tier from
+    // the monitor's wave/wind thresholds (a persisted `level` still wins).
+    case "marine": return str(r.level) || classifyMarineSeverity([r as unknown as BuoyObservation]).level;
     // The CWF monitor persists `worstLevel` (its tier), not `level`.
     case "marinezone": return str(r.worstLevel) || "CALM";
     case "tides":
