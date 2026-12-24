@@ -52,24 +52,8 @@ export interface AlertSeverityReport {
     monitorsRecovered: string[];
     monitorsWithFailures: number;
   };
-  /** Per-monitor breakdown */
-  monitors: {
-    tsunami: MonitorStatus;
-    earthquake: MonitorStatus;
-    weather: MonitorStatus;
-    tides: MonitorStatus;
-    fishing: MonitorStatus;
-    airQuality: MonitorStatus;
-    wildfire: MonitorStatus;
-    marine: MonitorStatus;
-    drought: MonitorStatus;
-    psps: MonitorStatus;
-    smoke: MonitorStatus;
-    roads: MonitorStatus;
-    schools: MonitorStatus;
-    marinezone: MonitorStatus;
-    uscg: MonitorStatus;
-  };
+  /** Per-monitor breakdown, keyed identically to `SEVERITY_MONITOR_KEYS`. */
+  monitors: Record<SeverityMonitorKey, MonitorStatus>;
 }
 
 export interface MonitorStatus {
@@ -691,11 +675,16 @@ export const MONITOR_PRIORITY: readonly string[] = [
  * quality to LAST rank, which is a behaviour change nobody would notice in
  * review. Naming the mismatch here is what makes it a checkable fact.
  */
-export const SEVERITY_MONITOR_KEYS: readonly string[] = [
+const SEVERITY_MONITOR_KEY_LIST = [
   "tsunami", "earthquake", "weather", "tides", "fishing", "airQuality", "wildfire",
   "marine", "drought", "psps", "smoke", "roads", "schools", "marinezone", "uscg",
   "permits", "dredging", "fuel", "pacfin", "ais",
-];
+] as const;
+
+/** Key union for the per-monitor `AlertSeverityReport.monitors` record. */
+export type SeverityMonitorKey = (typeof SEVERITY_MONITOR_KEY_LIST)[number];
+
+export const SEVERITY_MONITOR_KEYS: readonly string[] = SEVERITY_MONITOR_KEY_LIST;
 
 /** Rank of a monitor in `MONITOR_PRIORITY`; unknown names sort last. */
 export function priorityRank(name: string): number {

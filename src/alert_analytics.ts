@@ -14,6 +14,8 @@ import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { createLogger } from "./logger.js";
 import { outputRoot } from "./shared/paths.js";
+import { classifyWildfireSeverity, type WildfireIncident } from "./alerts/calfire_wildfire.js";
+import { classifyMarineSeverity, type BuoyObservation } from "./alerts/ndbc_marine.js";
 
 const log = createLogger("alert_analytics");
 
@@ -157,29 +159,35 @@ function getSeverity(record: AlertHistoryRecord, type: AlertType): string {
     case "weather": return record.severityLevel ?? record.severity ?? "advisory";
     case "tides": return record.level ?? "CALM";
     case "airquality": return record.level ?? "CALM";
-    case "wildfire": return record.level ?? "ADVISORY";
-    case "marine": return record.level ?? "CALM";
+    // Wildfire history rows are raw incidents; the monitor stores the
+    // classified tier only on the report. Derive it with the monitor's own
+    // classifier so an evacuation order is never reported as ADVISORY.
+    case "wildfire":
+      return record.level ?? classifyWildfireSeverity([record as unknown as WildfireIncident]);
+    // Marine history rows are raw buoy observations; derive the tier from the
+    // monitor's wave/wind thresholds instead of reading a `level` no row has.
+    case "marine":
+      return record.level ?? classifyMarineSeverity([record as unknown as BuoyObservation]).level;
     case "fishing": return record.level ?? "CALM";
-    default: return "alert";
+    case "marinezone": return record.worstLevel ?? "CALM";
+    case "drought": return record.severity ?? record.category ?? "NONE";
+    case "psps": return record.level ?? record.status ?? record.overallStatus ?? "alert";
+    // The HMS monitor persists `peakLevel` (explicitly UNKNOWN — the product
+    // does not measure surface exposure), not `level`.
+    case "smoke": return record.peakLevel ?? record.level ?? "UNKNOWN";
+    case "roads": return record.severity ?? "NONE";
+    case "schools": return record.status ?? "OPEN";
+    case "uscg": return record.level ?? "ADVISORY";
+    case "permits":
+    case "dredging":
+    case "fuel":
+    case "pacfin":
+    case "ais": return record.level ?? "ADVISORY";
+    default: {
+      const exhaustive: never = type;
+      return exhaustive;
+    }
   }
-  if (type === "weather") return record.severity ?? "advisory";
-  if (type === "tides") return record.level ?? "CALM";
-  if (type === "airquality") return record.level ?? "CALM";
-  if (type === "wildfire") return record.level ?? "ADVISORY";
-  if (type === "marine") return record.level ?? "CALM";
-  if (type === "fishing") return record.level ?? "CALM";
-  if (type === "uscg") return record.level ?? "ADVISORY";
-  // The six civic monitors added on 2026-09-27, read from the field each one
-  // actually persists. Falling through to a bare "alert" would bucket a D3
-  // drought as the same undifferentiated value as a tsunami, in the same
-  // histogram the GUI heatmap renders.
-  if (type === "marinezone") return record.worstLevel ?? "CALM";
-  if (type === "drought") return record.severity ?? record.category ?? "NONE";
-  if (type === "psps") return record.level ?? record.status ?? record.overallStatus ?? "alert";
-  if (type === "smoke") return record.level ?? "GOOD";
-  if (type === "roads") return record.severity ?? "NONE";
-  if (type === "schools") return record.status ?? "OPEN";
-  return "alert";
 }
 
 /** Build description from record */
