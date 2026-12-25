@@ -170,6 +170,7 @@ alerts/                         # 20 monitors + composite severity; docs/modules
   pacfin.ts                     # PacFIN public report-catalog monitor
   ais.ts                        # Open-AIS vessel-traffic monitor (watch-box filter)
   composite.ts                  # Freshness-gated composite availability across monitors
+  monitor_producers.ts          # Canonical producer-scope -> monitor key map for deployment admission
   healer.ts                     # Per-monitor staleness detection and re-run roster
   notify.ts                     # ALERT_WEBHOOK_URL fire-and-forget severity webhook
   batch.ts                      # Module contract and implementation

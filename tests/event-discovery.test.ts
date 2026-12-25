@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { join } from "path";
 import {
   DISCOVERY_SCHEMA,
@@ -17,7 +19,7 @@ import {
   type DropCounters,
   type EventSourceRecord,
 } from "../src/event_discovery.ts";
-import { readFileSync } from "fs";
+import { withOutputRoot } from "../src/shared/paths.ts";
 
 const fixtures = join(import.meta.dir, "fixtures", "event-discovery");
 const readFixture = (name: string): string => readFileSync(join(fixtures, name), "utf-8");
@@ -266,6 +268,62 @@ describe("loadEventSources", () => {
       expect(typeof source.probe?.status === "string" || source.probe === undefined).toBe(true);
     }
     expect(sources.some(s => s.strategy === "evogov-json")).toBe(true);
+  });
+});
+
+describe("buildDiscoveryArtifact reconciliation against the configured output root", () => {
+  const isoDay = (offsetDays: number): string =>
+    new Date(Date.now() + offsetDays * 86_400_000).toISOString().slice(0, 10);
+
+  async function runWithExisting(existingDate: string) {
+    const root = mkdtempSync(join(tmpdir(), "cci-event-discovery-"));
+    const regRoot = join(root, "registry");
+    const outRoot = join(root, "output");
+    mkdirSync(join(regRoot, "pages-data"), { recursive: true });
+    mkdirSync(join(outRoot, "events"), { recursive: true });
+    const title = "Winter Town Hall";
+    const target = isoDay(5);
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "BEGIN:VEVENT",
+      `SUMMARY:${title}`,
+      `DTSTART;VALUE=DATE:${target.replace(/-/g, "")}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+      "",
+    ].join("\r\n");
+    const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response(ics) });
+    try {
+      const origin = `http://127.0.0.1:${server.port}`;
+      writeFileSync(join(regRoot, "pages-data", "event_sources.json"), JSON.stringify({
+        sources: [{ name: "Local ICS", url: `${origin}/events.ics`, type: "ics", notes: "" }],
+      }));
+      writeFileSync(join(outRoot, "events", "events.json"), JSON.stringify({
+        events: [{ title, dateStart: existingDate }],
+      }));
+      return await withOutputRoot(outRoot, () => buildDiscoveryArtifact(
+        "2026-08-26T00:00:00.000Z",
+        regRoot,
+        { includeNetwork: true, fixtureOrigin: origin },
+      ));
+    } finally {
+      server.stop(true);
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  test("a matching event under <outputRoot>/events/events.json is reconciled", async () => {
+    const artifact = await runWithExisting(isoDay(6));
+    expect(artifact.counts.reconciled).toBe(1);
+    expect(artifact.counts.conflictsFlagged).toBe(0);
+    expect(artifact.events[0]?.needsReview).toBe(false);
+  });
+
+  test("a same-title event outside tolerance is flagged for review", async () => {
+    const artifact = await runWithExisting(isoDay(35));
+    expect(artifact.counts.reconciled).toBe(0);
+    expect(artifact.counts.conflictsFlagged).toBe(1);
+    expect(artifact.events[0]?.needsReview).toBe(true);
   });
 });
 

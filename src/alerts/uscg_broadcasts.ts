@@ -36,6 +36,7 @@ import { boundedHttpFetch as fetch } from "../shared/transport.js";
 import { createLogger } from "../logger.js";
 import { decodeHtmlEntities, removeElements, stripTags as stripMarkup } from "../utils.js";
 import { currentRegionConfig } from "../region_config.js";
+import { currentCivicProfile, isCrescentCityProfile } from "../civic_profile.js";
 import { existsSync, mkdirSync, readFileSync } from "fs";
 import { mkdir } from "fs/promises";
 import { join } from "path";
@@ -54,7 +55,7 @@ export const USCG_BNM_WINDOW_DAYS = 35;
 export const USCG_SOURCE_NAME = "USCG Broadcast Notice to Mariners";
 
 /** The configured Coast Guard district BNM endpoints and scan window, resolved per call. */
-function uscgConfig(): { district: number; windowDays: number; listUrl: string; messageUrl: string } {
+function uscgConfig(): { district: number; windowDays: number; listUrl: string; messageUrl: string; relevanceKeywords?: string[] } {
   return currentRegionConfig().alerts.uscg;
 }
 
@@ -203,16 +204,45 @@ export function parseBnmMessage(html: string): string | null {
 }
 
 /**
- * Relevance filter: does this broadcast concern the Del Norte / North Coast
- * waters this system watches? Applied to every field the row carries, plus the
- * fetched synopsis when one is available.
+ * Configured relevance keywords. An explicit `uscg.relevanceKeywords` policy
+ * wins; otherwise the Crescent reference preset keeps its tuned North Coast
+ * list, and any other deployment derives its place names plus its district
+ * code from the selected profile and policy so it never filters out its own
+ * broadcasts.
+ */
+function uscgRelevanceKeywords(): readonly string[] {
+  const configured = uscgConfig().relevanceKeywords;
+  if (configured?.length) return configured;
+  if (isCrescentCityProfile()) return NORTH_COAST_KEYWORDS;
+  const profile = currentCivicProfile();
+  const keywords = new Set<string>([`d${uscgConfig().district}`]);
+  for (const raw of [profile.name, profile.municipality, profile.county]) {
+    for (const part of raw.split(",")) {
+      const place = part.trim();
+      if (place.length < 3) continue;
+      keywords.add(place);
+      const base = place.replace(/\s+(?:County|City|Town|Village|Parish|Borough|Co\.?)$/i, "").trim();
+      if (base.length >= 3) keywords.add(base);
+    }
+  }
+  return [...keywords];
+}
+
+function matchesKeyword(text: string, keyword: string): boolean {
+  const escaped = keyword.trim().toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return escaped.length > 0 && new RegExp(`\\b${escaped}\\b`, "i").test(text);
+}
+
+/**
+ * Relevance filter: does this broadcast concern the configured region's
+ * waters? Applied to every field the row carries, plus the fetched synopsis
+ * when one is available.
  */
 export function isNorthCoastBroadcast(
   item: Pick<UscgBnmRow, "originator" | "location" | "descriptor" | "msgId"> & { synopsis?: string | null },
 ): boolean {
-  const text = `${item.originator} ${item.location} ${item.descriptor} ${item.msgId} ${item.synopsis ?? ""}`
-    .toLowerCase();
-  return NORTH_COAST_KEYWORDS.some(keyword => text.includes(keyword));
+  const text = `${item.originator} ${item.location} ${item.descriptor} ${item.msgId} ${item.synopsis ?? ""}`;
+  return uscgRelevanceKeywords().some(keyword => matchesKeyword(text, keyword));
 }
 
 /** Map a BNM criticality to the monitor's level scale. Broadcasts are
@@ -234,9 +264,10 @@ export function buildUscgBroadcastReport(rows: UscgBnmRow[], now = new Date().to
       : worst),
     "CALM",
   );
+  const coverageLabel = isCrescentCityProfile() ? "Del Norte / North Coast" : currentCivicProfile().name;
   const summary = relevant.length === 0
-    ? `No Del Norte / North Coast broadcasts in the District 11 BNM window (${rows.length} district notices scanned).`
-    : `${relevant.length} North Coast broadcast(s), worst ${worstLevel}: ` +
+    ? `No ${coverageLabel} broadcasts in the District ${uscgConfig().district} BNM window (${rows.length} district notices scanned).`
+    : `${relevant.length} ${coverageLabel} broadcast(s), worst ${worstLevel}: ` +
       relevant.slice(0, 3).map(item => item.msgId || item.guid).join(", ") +
       (relevant.length > 3 ? `, +${relevant.length - 3} more` : "");
   return {

@@ -157,13 +157,26 @@ export async function fetchRouteConditionsText(route: string): Promise<string> {
   return text.slice(asOf);
 }
 
+function configuredCountyName(): string {
+  const county = roadsConfig().county;
+  return county.replace(/\s+(?:County|Co\.?)$/i, "").trim() || county;
+}
+
+function configuredCountyPattern(): RegExp {
+  const county = configuredCountyName();
+  return new RegExp(`\\b${county.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+}
+
 /**
  * Parse one route's condition text into incidents. Condition sentences carry
  * their reporting county in parentheses - "(Del Norte Co)" - and severities
- * reuse the shared classifyRoadSeverity word list.
+ * reuse the shared classifyRoadSeverity word list. Only sentences naming the
+ * configured county are retained so alternate deployments do not drop their
+ * own closures or keep a neighbouring county's.
  */
 export function parseRouteConditionText(route: string, text: string): RoadIncident[] {
   const incidents: RoadIncident[] = [];
+  const countyPattern = configuredCountyPattern();
   const chunks = text.split(/\[[^\]]*AREA\]/i).slice(1);
   const bodies = chunks.length > 0 ? chunks : [text];
   for (const body of bodies) {
@@ -173,7 +186,7 @@ export function parseRouteConditionText(route: string, text: string): RoadIncide
       .map(s => s.trim())
       .filter(s => s.length > 20);
     for (const sentence of sentences) {
-      if (!/del norte/i.test(sentence)) continue;
+      if (!countyPattern.test(sentence)) continue;
       const countyMatch = sentence.match(/\(([^)]*Co\.?)\)/i);
       const lower = sentence.toLowerCase();
       // Scope the estimated-end match to THIS sentence. It used to match
@@ -239,7 +252,7 @@ export async function fetchRoadIncidents(): Promise<RoadIncident[] | null> {
 /** Main monitor entry point */
 export async function runRoadClosureMonitor(options: ProducerOptions = {}): Promise<RoadClosureReport | null> { return withProducerScope("alert-caltrans-roads", options, () => runRoadClosureMonitorInScope()); }
 async function runRoadClosureMonitorInScope(): Promise<RoadClosureReport | null> {
-  logger.info("Checking Caltrans road closures for Del Norte County routes");
+  logger.info(`Checking Caltrans road closures for ${configuredCountyName()} County routes`);
   lastRoadsError = undefined;
 
   try {
@@ -273,9 +286,9 @@ async function runRoadClosureMonitorInScope(): Promise<RoadClosureReport | null>
       overallSeverity,
       hasMajorClosure,
       summary: incidents.length === 0
-        ? "No active road closures or incidents on Del Norte routes"
+        ? `No active road closures or incidents on ${configuredCountyName()} routes`
         : overallSeverity + ": " + incidents.length + " incident(s) (" +
-          delNorteIncidents.length + " on Del Norte routes)" +
+          delNorteIncidents.length + ` on ${configuredCountyName()} routes)` +
           (hasMajorClosure ? " — MAJOR CLOSURE ACTIVE" : "") +
           ". " + delNorteIncidents.map(i => i.route + ": " + i.description.slice(0, 60)).join("; "),
     };
