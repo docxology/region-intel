@@ -64,7 +64,8 @@ five are appended there and flow through every derived roster
 - **What it does NOT read:** this feed supplies observed prices, not a
   forecast. The connector does not manufacture predictions or present a
   forecast maximum as a current reading. It is a STATEWIDE observed average,
-  not a Crescent City street price — `scopeNote` says so. Station-level
+  not a station-level local reading — `scopeNote` names the selected civic
+  profile and says so. Station-level
   sources require separate access assessment under TODO L05.
 - **Level:** ADVISORY when the latest observed price exceeds the trailing
   8-week median by more than `FUEL_SPIKE_THRESHOLD` (15%), else CALM.

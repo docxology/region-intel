@@ -4,7 +4,9 @@
  * instead of hardcoded Del Norte / North Coast strings.
  */
 import { describe, expect, test } from "bun:test";
-import { parseRouteConditionText } from "../src/alerts/caltrans_roads.ts";
+import { buildRoadClosureReport, parseRouteConditionText } from "../src/alerts/caltrans_roads.ts";
+import { buildWildfireReport } from "../src/alerts/calfire_wildfire.ts";
+import { buildFuelReport } from "../src/alerts/fuel.ts";
 import { buildUscgBroadcastReport, isNorthCoastBroadcast } from "../src/alerts/uscg_broadcasts.ts";
 import { isCrescentCityRelevant } from "../src/alerts/nws_weather.ts";
 import { defaultCivicProfile, validateCivicProfile, withCivicProfile, type CivicProfile } from "../src/civic_profile.ts";
@@ -101,5 +103,49 @@ describe("configured regional alert relevance", () => {
       expect(isCrescentCityRelevant({ areaDesc: "Yolo City", description: "" })).toBe(true);
       expect(isCrescentCityRelevant({ areaDesc: "Crescent City", description: "" })).toBe(false);
     });
+  });
+});
+
+describe("configured profile labels in alert receipts", () => {
+  test("wildfire empty summary uses the selected civic profile", () => {
+    const report = inYolo(() => buildWildfireReport([], "2026-12-24T00:00:00.000Z"));
+    expect(report.summary).toBe("No active wildfires in Yolo City region");
+    expect(report.summary).not.toContain("Del Norte");
+  });
+
+  test("roads report exposes configured-route incidents and county summary", () => {
+    const report = inYolo(() => {
+      const incidents = parseRouteConditionText(
+        "113",
+        "[AREA] Yolo County route 113 is closed due to flooding and standing water.",
+      );
+      return buildRoadClosureReport(incidents, "2026-12-24T00:00:00.000Z");
+    });
+    expect(report.totalIncidents).toBe(1);
+    expect(report.configuredRouteIncidents).toHaveLength(1);
+    expect(report.incidents[0]?.isConfiguredRoute).toBe(true);
+    expect(report).not.toHaveProperty("delNorteIncidents");
+    expect(report.summary).toContain("Yolo");
+    expect(report.summary).not.toContain("Del Norte");
+  });
+
+  test("fuel scope note names the selected civic profile", () => {
+    const report = inYolo(() => buildFuelReport([
+      { weekOf: "2026-12-07", pricePerGallon: 4.0 },
+      { weekOf: "2026-12-14", pricePerGallon: 4.1 },
+      { weekOf: "2026-12-21", pricePerGallon: 4.2 },
+    ], "2026-12-24T00:00:00.000Z"));
+    expect(report.scopeNote).toContain("not a station-level Yolo City reading");
+    expect(report.scopeNote).not.toContain("Crescent City");
+  });
+
+  test("reference profile keeps its Crescent City / Del Norte labels", () => {
+    expect(buildWildfireReport([], "2026-12-24T00:00:00.000Z").summary).toBe("No active wildfires in Del Norte region");
+    const fuel = buildFuelReport([
+      { weekOf: "2026-12-07", pricePerGallon: 4.0 },
+      { weekOf: "2026-12-14", pricePerGallon: 4.1 },
+      { weekOf: "2026-12-21", pricePerGallon: 4.2 },
+    ], "2026-12-24T00:00:00.000Z");
+    expect(fuel.scopeNote).toContain("not a station-level Crescent City reading");
   });
 });

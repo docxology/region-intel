@@ -48,7 +48,7 @@ function realSmoke(): SmokeReport {
   return buildHmsSmokeReport({ mapDate: FIXED.slice(0, 10).replaceAll("-", ""), plumes: 0, maxDensity: "Unknown" }, FIXED);
 }
 function realRoads(): RoadClosureReport {
-  return { timestamp: FIXED, incidents: [], totalIncidents: 0, delNorteIncidents: [], overallSeverity: "NONE", hasMajorClosure: false, summary: "s" };
+  return { timestamp: FIXED, incidents: [], totalIncidents: 0, configuredRouteIncidents: [], overallSeverity: "NONE", hasMajorClosure: false, summary: "s" };
 }
 function realSchools(): SchoolClosureReport {
   return { timestamp: FIXED, events: [], totalEvents: 0, districtStatus: "OPEN", hasActiveClosure: false, hasActiveDelay: false, summary: "s" };

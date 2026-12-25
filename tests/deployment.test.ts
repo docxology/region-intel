@@ -247,3 +247,32 @@ test("regional observation seed preserves source clocks and fails closed on miss
   writeHealth([weather,drought,{...air,observedAt:"invalid"}]);await expect(observe()).rejects.toThrow("health");
  } finally {rmSync(root,{recursive:true,force:true});}
 });
+
+test("merged regional news observations order multiple reports by publication date", async () => {
+ const root=mkdtempSync(join(tmpdir(),"regional-news-order-"));
+ try{
+  writeFileSync(join(root,"civic.json"),JSON.stringify(defaultCivicProfile));
+  writeFileSync(join(root,"policy.json"),readFileSync(new URL("../configs/crescent-city-region.json",import.meta.url)));
+  writeFileSync(join(root,"region.json"),JSON.stringify({schemaVersion:"region-deployment/v1",civicProfile:"civic.json",regionConfig:"policy.json",outputDir:"output",seedDir:"seed",enabledMonitors:[],sources:[]}));
+  mkdirSync(join(root,"output","news"),{recursive:true});
+  writeFileSync(join(root,"output/news/news-2026-10-30T21-54-57-457Z-report-a.json"),JSON.stringify({items:[
+   {title:"Older October item",link:"https://example.org/oct",pubDate:"2026-10-27T12:00:00.000Z",source:"Example"},
+   {title:"Tied October item B",link:"https://example.org/tie-b",pubDate:"2026-10-22T12:00:00.000Z",source:"Example"},
+  ]}));
+  writeFileSync(join(root,"output/news/news-2026-12-24T17-11-24-771Z-report-b.json"),JSON.stringify({items:[
+   {title:"Newest December item",link:"https://example.org/dec",pubDate:"2026-12-17T12:00:00.000Z",source:"Example"},
+   {title:"Tied October item A",link:"https://example.org/tie-a",pubDate:"2026-10-22T12:00:00.000Z",source:"Example"},
+  ]}));
+  const d=loadDeployment(root),{regionalObservations}=await import("../src/regional_surface.ts");
+  const observations=await regionalObservations(d);
+  const titles=(observations.news as Array<{title:string}>).map(item=>item.title);
+  expect(titles).toEqual(["Newest December item","Older October item","Tied October item A","Tied October item B"]);
+  const html=renderRegionalSurface(d,observations);
+  expect(html.indexOf("Newest December item")).toBeLessThan(html.indexOf("Older October item"));
+  const direct=renderRegionalSurface(d,{news:[
+   {title:"Old direct item",url:"https://example.org/old",publishedAt:"2026-01-01T00:00:00.000Z"},
+   {title:"New direct item",url:"https://example.org/new",publishedAt:"2026-12-01T00:00:00.000Z"},
+  ]});
+  expect(direct.indexOf("New direct item")).toBeLessThan(direct.indexOf("Old direct item"));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
