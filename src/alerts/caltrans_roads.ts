@@ -70,10 +70,10 @@ export interface RoadIncident {
   estimatedEnd: string | null;
   /** Affected direction */
   direction: string | null;
-  /** Distance from Crescent City (km) */
+  /** Distance from the configured anchor (km) */
   distanceKm: number | null;
-  /** Whether this is on a major Del Norte route */
-  isDelNorteRoute: boolean;
+  /** Whether this is on a configured county route */
+  isConfiguredRoute: boolean;
 }
 
 export interface RoadClosureReport {
@@ -82,11 +82,11 @@ export interface RoadClosureReport {
   incidents: RoadIncident[];
   /** Total incidents found */
   totalIncidents: number;
-  /** Incidents on major Del Norte routes */
-  delNorteIncidents: RoadIncident[];
+  /** Incidents on configured county routes */
+  configuredRouteIncidents: RoadIncident[];
   /** Overall severity level */
   overallSeverity: RoadClosureSeverity;
-  /** Whether US-101 or US-199 has a full closure */
+  /** Whether a configured route has a full closure */
   hasMajorClosure: boolean;
   /** Human-readable summary */
   summary: string;
@@ -207,7 +207,7 @@ export function parseRouteConditionText(route: string, text: string): RoadIncide
         estimatedEnd: endMatch ? endMatch[1] : null,
         direction: null,
         distanceKm: null,
-        isDelNorteRoute: true,
+        isConfiguredRoute: true,
       });
     }
   }
@@ -249,6 +249,38 @@ export async function fetchRoadIncidents(): Promise<RoadIncident[] | null> {
   return null;
 }
 
+/** Build the persisted report from parsed incidents (pure; no I/O). */
+export function buildRoadClosureReport(
+  incidents: RoadIncident[],
+  now = new Date().toISOString(),
+): RoadClosureReport {
+  const configuredRouteIncidents = incidents.filter(i => i.isConfiguredRoute);
+  const hasMajorClosure = configuredRouteIncidents.some(i => i.severity === "CLOSURE");
+
+  let overallSeverity: RoadClosureSeverity = "NONE";
+  for (const inc of incidents) {
+    const scores: Record<RoadClosureSeverity, number> = { NONE: 0, ADVISORY: 1, WARNING: 2, CLOSURE: 3 };
+    if (scores[inc.severity] > scores[overallSeverity]) {
+      overallSeverity = inc.severity;
+    }
+  }
+
+  return {
+    timestamp: now,
+    incidents,
+    totalIncidents: incidents.length,
+    configuredRouteIncidents,
+    overallSeverity,
+    hasMajorClosure,
+    summary: incidents.length === 0
+      ? `No active road closures or incidents on ${configuredCountyName()} routes`
+      : overallSeverity + ": " + incidents.length + " incident(s) (" +
+        configuredRouteIncidents.length + ` on ${configuredCountyName()} routes)` +
+        (hasMajorClosure ? " — MAJOR CLOSURE ACTIVE" : "") +
+        ". " + configuredRouteIncidents.map(i => i.route + ": " + i.description.slice(0, 60)).join("; "),
+  };
+}
+
 /** Main monitor entry point */
 export async function runRoadClosureMonitor(options: ProducerOptions = {}): Promise<RoadClosureReport | null> { return withProducerScope("alert-caltrans-roads", options, () => runRoadClosureMonitorInScope()); }
 async function runRoadClosureMonitorInScope(): Promise<RoadClosureReport | null> {
@@ -267,31 +299,7 @@ async function runRoadClosureMonitorInScope(): Promise<RoadClosureReport | null>
       return null;
     }
 
-    const delNorteIncidents = incidents.filter(i => i.isDelNorteRoute);
-    const hasMajorClosure = delNorteIncidents.some(i => i.severity === "CLOSURE");
-
-    let overallSeverity: RoadClosureSeverity = "NONE";
-    for (const inc of incidents) {
-      const scores: Record<RoadClosureSeverity, number> = { NONE: 0, ADVISORY: 1, WARNING: 2, CLOSURE: 3 };
-      if (scores[inc.severity] > scores[overallSeverity]) {
-        overallSeverity = inc.severity;
-      }
-    }
-
-    const report: RoadClosureReport = {
-      timestamp: new Date().toISOString(),
-      incidents,
-      totalIncidents: incidents.length,
-      delNorteIncidents,
-      overallSeverity,
-      hasMajorClosure,
-      summary: incidents.length === 0
-        ? `No active road closures or incidents on ${configuredCountyName()} routes`
-        : overallSeverity + ": " + incidents.length + " incident(s) (" +
-          delNorteIncidents.length + ` on ${configuredCountyName()} routes)` +
-          (hasMajorClosure ? " — MAJOR CLOSURE ACTIVE" : "") +
-          ". " + delNorteIncidents.map(i => i.route + ": " + i.description.slice(0, 60)).join("; "),
-    };
+    const report = buildRoadClosureReport(incidents);
 
     await mkdir(HISTORY_DIR(), { recursive: true });
     await writeJsonAtomic(CURRENT_FILE(), report);
@@ -305,11 +313,11 @@ async function runRoadClosureMonitorInScope(): Promise<RoadClosureReport | null>
       }
     }
 
-    if (hasMajorClosure) {
+    if (report.hasMajorClosure) {
       logger.warn("ROAD CLOSURE: " + report.summary);
-    } else if (overallSeverity === "WARNING") {
+    } else if (report.overallSeverity === "WARNING") {
       logger.warn("Road hazard: " + report.summary);
-    } else if (overallSeverity !== "NONE") {
+    } else if (report.overallSeverity !== "NONE") {
       logger.info("Road advisory: " + report.summary);
     } else {
       logger.info("Road check: " + report.summary);

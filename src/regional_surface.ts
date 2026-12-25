@@ -7,6 +7,39 @@ import { ALERT_MONITOR_SOURCE_NAMES, MONITOR_KEYS, type MonitorKey } from "./ale
 import { isSourceHealthReceipt } from "./shared/source_health.js";
 import { assessSourceClock, SOURCE_CLOCK_POLICIES } from "./source_clocks.js";
 import type { SourceHealth } from "./types.js";
+
+export interface RegionalNewsObservation {
+    title?: string;
+    url?: string;
+    source?: string;
+    publishedAt?: string;
+}
+
+/**
+ * Sort merged news observations by parsed publication date, newest first.
+ * Missing or invalid dates follow dated rows; ties break deterministically on
+ * title, URL and source so repeated exports produce the same ordering.
+ */
+export function sortRegionalNews<T extends RegionalNewsObservation>(items: readonly T[]): T[] {
+    const parsedTime = (value: string | undefined): number | null => {
+        if (typeof value !== "string") return null;
+        const parsed = Date.parse(value);
+        return Number.isFinite(parsed) ? parsed : null;
+    };
+    const tieKey = (item: RegionalNewsObservation): string =>
+        `${item.title ?? ""}\u0000${item.url ?? ""}\u0000${item.source ?? ""}`;
+    return [...items].sort((left, right) => {
+        const leftTime = parsedTime(left.publishedAt);
+        const rightTime = parsedTime(right.publishedAt);
+        if (leftTime !== rightTime) {
+            if (leftTime === null) return 1;
+            if (rightTime === null) return -1;
+            return rightTime - leftTime;
+        }
+        return tieKey(left).localeCompare(tieKey(right));
+    });
+}
+
 export function renderRegionalSurface(d: LoadedDeployment, evidence: unknown = null, options: {
     localApi?: boolean;
     manuscriptTitle?: string | null;
@@ -20,12 +53,7 @@ export function renderRegionalSurface(d: LoadedDeployment, evidence: unknown = n
 } = {}): string {
     const escape = (v: string) => v.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
     const observations = evidence as {
-        news?: Array<{
-            title?: string;
-            url?: string;
-            source?: string;
-            publishedAt?: string;
-        }>;
+        news?: RegionalNewsObservation[];
         meetings?: {
             sources?: Array<{
                 sourceId?: string;
@@ -47,7 +75,7 @@ export function renderRegionalSurface(d: LoadedDeployment, evidence: unknown = n
     catch {
         return "";
     } };
-    const newsRows = (observations?.news ?? []).map(item => `<li>${link(item.url, item.title)}<small>${escape(item.source ?? "")} · ${escape(item.publishedAt ?? "Publication date unknown")}</small></li>`);
+    const newsRows = sortRegionalNews(observations?.news ?? []).map(item => `<li>${link(item.url, item.title)}<small>${escape(item.source ?? "")} · ${escape(item.publishedAt ?? "Publication date unknown")}</small></li>`);
     const news = newsRows.length ? `<ul>${newsRows.slice(0, 6).join("")}</ul>${newsRows.length > 6 ? `<details><summary>Show ${newsRows.length - 6} more collected news items</summary><ul>${newsRows.slice(6).join("")}</ul></details>` : ""}` : "<p>No news collected for this edition.</p>";
     const meetings = (observations?.meetings?.sources ?? []).map(source => `<li><strong>${escape(source.sourceId ?? "Source")}</strong> · ${escape(source.status ?? "Not collected")}<details><summary>${(source.documents ?? []).length} captured document links</summary><ul>${(source.documents ?? []).map(doc => `<li>${link(doc.url, doc.title)}</li>`).join("")}</ul></details></li>`).join("");
     const checks=(evidence as {sourceChecks?:{sources?:Array<{sourceId?:string;checkedAt?:string;status?:string;httpStatus?:number|null}>}}|null)?.sourceChecks;
@@ -108,15 +136,15 @@ export async function regionalObservations(d: LoadedDeployment, liveOnly = false
         if ((error as NodeJS.ErrnoException).code !== "ENOENT")
             throw error;
     }
-    const items: unknown[] = [];
+    const items: RegionalNewsObservation[] = [];
     for (const file of files) {
         const value = await read("news/" + file) as {
             items?: Record<string, unknown>[];
         } | null;
         for (const item of value?.items ?? [])
-            items.push({ title: item.title, url: item.link, publishedAt: item.pubDate, source: item.source });
+            items.push({ title: item.title as string | undefined, url: item.link as string | undefined, publishedAt: item.pubDate as string | undefined, source: item.source as string | undefined });
     }
-    result.news = items.slice(-100);
+    result.news = sortRegionalNews(items).slice(0, 100);
     result.sourceChecks = await read("source-checks.json");
     if (!liveOnly && !alerts && !meetings && !items.length && !result.sourceChecks) {
       try {

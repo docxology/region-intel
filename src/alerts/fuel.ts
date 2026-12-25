@@ -27,6 +27,7 @@ import { withProducerScope, type ProducerOptions } from "../shared/run_scope.js"
  * Output: output/alerts/fuel/current.json + history.jsonl
  */
 import { createLogger } from "../logger.js";
+import { currentCivicProfile } from "../civic_profile.js";
 import { currentRegionConfig } from "../region_config.js";
 import { mkdir } from "fs/promises";
 import { join } from "path";
@@ -91,7 +92,7 @@ export interface FuelReport {
   /** Latest vs median, as a fraction (0.08 = +8%). */
   deltaVsMedian: number | null;
   worstLevel: FuelLevel;
-  /** Statewide scope statement — this is NOT a station-level Crescent City price. */
+  /** Statewide scope statement — this is NOT a station-level local price. */
   scopeNote: string;
   summary: string;
 }
@@ -168,7 +169,7 @@ export function buildFuelReport(
     medianPrice,
     deltaVsMedian,
     worstLevel,
-    scopeNote: `Statewide ${fuel.state} observed average (EIA weekly); not a station-level Crescent City reading.`,
+    scopeNote: `Statewide ${fuel.state} observed average (EIA weekly); not a station-level ${currentCivicProfile().name} reading.`,
     summary,
   };
 }

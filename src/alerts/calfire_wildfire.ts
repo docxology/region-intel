@@ -18,6 +18,7 @@ import { outputRoot } from "../shared/paths.js";
  * Output: output/alerts/wildfire/current.json + history.jsonl
  */
 import { createLogger } from "../logger.js";
+import { currentCivicProfile, isCrescentCityProfile } from "../civic_profile.js";
 import { currentRegionConfig } from "../region_config.js";
 import { appendFileSync, existsSync, readFileSync, mkdirSync } from "fs";
 import { mkdir, writeFile } from "fs/promises";
@@ -32,6 +33,10 @@ export const CALFIRE_API_URL = "https://incidents.fire.ca.gov/umbraco/api/Incide
 /** The configured wildfire search counties, center and radius, resolved per call. */
 function wildfireConfig(): { counties: string[]; latitude: number; longitude: number; radiusKm: number } {
   return currentRegionConfig().alerts.wildfire;
+}
+
+function wildfireRegionLabel(): string {
+  return isCrescentCityProfile() ? "Del Norte region" : `${currentCivicProfile().name} region`;
 }
 
 function HISTORY_DIR(): string { return join(outputRoot(), "alerts", "wildfire"); }
@@ -199,14 +204,30 @@ export async function fetchWildfireIncidents(): Promise<WildfireIncident[]> {
   return incidents;
 }
 
+/** Build the persisted report from normalized incidents (pure; no I/O). */
+export function buildWildfireReport(
+  incidents: WildfireIncident[],
+  now = new Date().toISOString(),
+): WildfireReport {
+  const level = classifyWildfireSeverity(incidents);
+  return {
+    timestamp: now,
+    incidents,
+    totalIncidents: incidents.length,
+    level,
+    summary: incidents.length === 0
+      ? `No active wildfires in ${wildfireRegionLabel()}`
+      : `${incidents.length} active wildfire(s): ${incidents.map(i => `${i.name} (${i.acres} ac, ${i.containmentPercent}% contained)`).join("; ")}`,
+  };
+}
+
 export async function runWildfireMonitor(options: ProducerOptions = {}): Promise<WildfireReport | null> { return withProducerScope("alert-calfire-wildfire", options, () => runWildfireMonitorInScope()); }
 async function runWildfireMonitorInScope(): Promise<WildfireReport | null> {
-  logger.info("Checking CAL FIRE incidents for Del Norte region");
+  logger.info(`Checking CAL FIRE incidents for ${wildfireRegionLabel()}`);
   lastWildfireError = undefined;
 
   try {
     const incidents = await fetchWildfireIncidents();
-    const level = classifyWildfireSeverity(incidents);
     const processedIds = loadProcessedIds();
 
     for (const incident of incidents) {
@@ -215,22 +236,14 @@ async function runWildfireMonitorInScope(): Promise<WildfireReport | null> {
       }
     }
 
-    const report: WildfireReport = {
-      timestamp: new Date().toISOString(),
-      incidents,
-      totalIncidents: incidents.length,
-      level,
-      summary: incidents.length === 0
-        ? "No active wildfires in Del Norte region"
-        : `${incidents.length} active wildfire(s): ${incidents.map(i => `${i.name} (${i.acres} ac, ${i.containmentPercent}% contained)`).join("; ")}`,
-    };
+    const report = buildWildfireReport(incidents);
 
     await mkdir(HISTORY_DIR(), { recursive: true });
     await writeJsonAtomic(CURRENT_FILE(), report);
 
-    if (level === "EMERGENCY") {
+    if (report.level === "EMERGENCY") {
       logger.warn(`WILDFIRE EMERGENCY: ${report.summary}`);
-    } else if (level === "WARNING") {
+    } else if (report.level === "WARNING") {
       logger.warn(`Wildfire warning: ${report.summary}`);
     } else {
       logger.info(`Wildfire check: ${report.summary}`);
