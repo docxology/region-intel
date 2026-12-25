@@ -24,6 +24,33 @@ const logger = createLogger('nws_weather_alert');
 function nwsCoverageLabel():string{return referenceCivicProfile()?"Del Norte coastal zone":monitorCivicProfile().name+" forecast zone";}
 function nwsForecastZone(): string { return currentRegionConfig().alerts.weather.nwsZone; }
 
+/**
+ * The configured profile's place names for the prose fallback when NWS payloads
+ * carry no zone membership or usable geometry. Derived from the selected civic
+ * profile so an alternate deployment matches its own alerts.
+ */
+function nwsPlaceNames(): string[] {
+  const profile = monitorCivicProfile();
+  const names = new Set<string>();
+  for (const raw of [profile.name, profile.municipality, profile.county]) {
+    for (const part of raw.split(",")) {
+      const place = part.trim();
+      if (place.length < 3) continue;
+      names.add(place);
+      const base = place.replace(/\s+(?:County|Parish|Borough|Co\.?)$/i, "").trim();
+      if (base.length >= 3) names.add(base);
+    }
+  }
+  return [...names];
+}
+
+function mentionsConfiguredPlace(text: string): boolean {
+  return nwsPlaceNames().some(name => {
+    const escaped = name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`\\b${escaped}\\b`, "i").test(text);
+  });
+}
+
 /** The active NWS zone query for the configured forecast zone, resolved per call. */
 export function nwsAlertsUrl(): string { return `https://api.weather.gov/alerts/active?zone=${nwsForecastZone()}`; }
 
@@ -192,7 +219,7 @@ export function isCrescentCityRelevant(alert: {
   // Zone codes in areaDesc are exact identifiers, not a generic "CA" match.
   const namedZones = alert.areaDesc.match(/\b[A-Z]{2}Z\d{3}\b/gi) ?? [];
   if (namedZones.length > 0) return namedZones.some(zone => zone.toUpperCase() === nwsForecastZone());
-  if (/\b(?:crescent city|del norte)\b/i.test(`${alert.areaDesc}\n${alert.description}`)) return true;
+  if (mentionsConfiguredPlace(`${alert.areaDesc}\n${alert.description}`)) return true;
 
   // If we have geometry data, do a more precise check
   if (alert.geometry && alert.geometry.coordinates) {

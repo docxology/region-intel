@@ -8,6 +8,7 @@ import {
   CORRELATION_PAIR_SPECS,
   CORRELATION_SOURCES,
   maxAqiOf,
+  severityFor,
   type CorrelationEvent,
 } from "../src/alert_correlation";
 
@@ -132,6 +133,23 @@ describe("buildAlertCorrelations", () => {
   test("sourcesScanned covers every correlation source", () => {
     const report = buildAlertCorrelations({});
     expect(report.sourcesScanned.map((s) => s.source).sort()).toEqual([...CORRELATION_SOURCES].sort());
+  });
+});
+
+describe("persisted row severity normalization", () => {
+  test("reads the fields each monitor actually persists", () => {
+    expect(severityFor("tsunami", { threatLevel: "EMERGENCY", severity: "Severe" })).toBe("EMERGENCY");
+    expect(severityFor("smoke", { peakLevel: "UNKNOWN" })).toBe("UNKNOWN");
+    expect(severityFor("schools", { status: "CLOSED" })).toBe("CLOSED");
+  });
+
+  test("correlation samples surface the composite tsunami tier", () => {
+    const report = buildAlertCorrelations({
+      earthquake: [event("earthquake", 0, { magnitude: 6.5 })],
+      tsunami: [event("tsunami", 10, { threatLevel: "EMERGENCY", severity: "Severe" })],
+    });
+    const sample = report.correlations.find((c) => c.type === "earthquake-tsunami");
+    expect(sample?.events[1]?.severity).toBe("EMERGENCY");
   });
 });
 

@@ -502,9 +502,9 @@ async function routeRequest(path: string, url: URL, req?: Request): Promise<Resp
     try {
       const { existsSync } = await import("fs");
       const { readFile } = await import("fs/promises");
-      if (existsSync("output/readability.json")) {
+      if (existsSync(join(outputRoot(), "readability.json"))) {
         return jsonWithETag(
-          JSON.parse(await readFile("output/readability.json", "utf-8")),
+          JSON.parse(await readFile(join(outputRoot(), "readability.json"), "utf-8")),
           req
         );
       }
@@ -577,9 +577,9 @@ async function routeRequest(path: string, url: URL, req?: Request): Promise<Resp
     try {
       const { existsSync } = await import("fs");
       const { readFile } = await import("fs/promises");
-      if (existsSync("output/domain-coverage.json")) {
+      if (existsSync(join(outputRoot(), "domain-coverage.json"))) {
         return jsonWithETag(
-          JSON.parse(await readFile("output/domain-coverage.json", "utf-8")),
+          JSON.parse(await readFile(join(outputRoot(), "domain-coverage.json"), "utf-8")),
           req
         );
       }
@@ -796,7 +796,7 @@ async function routeRequest(path: string, url: URL, req?: Request): Promise<Resp
     try {
       const { readFile, readdir } = await import("fs/promises");
       const { existsSync } = await import("fs");
-      const curatedDir = "output/curated";
+      const curatedDir = paths.curated;
       if (!existsSync(curatedDir)) {
         return json({ items: [], count: 0, error: "No curated output yet. Run: bun run curate" });
       }

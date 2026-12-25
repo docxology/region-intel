@@ -4,8 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadDeployment, deploymentPath, withDeployment, assertDeploymentMonitorSelection } from "../src/deployment.js";
 import { renderRegionalSurface } from "../src/regional_surface.js";
-import { defaultCivicProfile } from "../src/civic_profile.js";
-import { readFileSync } from "node:fs";
+import { defaultCivicProfile, withCivicProfile, assertCivicProducerSupported } from "../src/civic_profile.js";
+import { MONITOR_KEYS } from "../src/alerts/composite.js";
+import { ALERT_MONITOR_PRODUCERS } from "../src/alerts/monitor_producers.js";
+import { readFileSync, readdirSync } from "node:fs";
 test("real deployment accepts matching configuration and rejects cross-region policy", () => {
     const root = mkdtempSync(join(tmpdir(), "regional-deployment-"));
     try {
@@ -26,6 +28,47 @@ test("real deployment accepts matching configuration and rejects cross-region po
         rmSync(root, { recursive: true, force: true });
     }
 });
+test("deployment admission covers every canonical alert monitor producer", async () => {
+    // Every monitor module's producer scope must be registered exactly once.
+    const alertDir = join(process.cwd(), "src", "alerts");
+    const declared = new Set<string>();
+    for (const file of readdirSync(alertDir).filter(name => name.endsWith(".ts"))) {
+        const source = readFileSync(join(alertDir, file), "utf8");
+        for (const match of source.matchAll(/withProducerScope\("([^"]+)"/g)) declared.add(match[1]!);
+    }
+    expect([...declared].sort()).toEqual(Object.keys(ALERT_MONITOR_PRODUCERS).sort());
+    expect(Object.values(ALERT_MONITOR_PRODUCERS).sort()).toEqual([...MONITOR_KEYS].sort());
+
+    const root = mkdtempSync(join(tmpdir(), "regional-producers-"));
+    try {
+        writeFileSync(join(root, "civic.json"), readFileSync(new URL("../configs/example-civic.json", import.meta.url)));
+        writeFileSync(join(root, "policy.json"), readFileSync(new URL("../configs/example-region.json", import.meta.url)));
+        writeFileSync(join(root, "region.json"), JSON.stringify({
+            schemaVersion: "region-deployment/v1", civicProfile: "civic.json", regionConfig: "policy.json",
+            outputDir: "output", seedDir: "seed", enabledMonitors: [...MONITOR_KEYS], sources: [],
+        }));
+        const d = loadDeployment(root);
+        await withCivicProfile(d.profile, () => withDeployment(d, () => {
+            for (const producer of Object.keys(ALERT_MONITOR_PRODUCERS)) {
+                expect(() => assertCivicProducerSupported(producer), producer).not.toThrow();
+            }
+        }));
+        // Disabled monitors stay rejected.
+        writeFileSync(join(root, "region.json"), JSON.stringify({
+            schemaVersion: "region-deployment/v1", civicProfile: "civic.json", regionConfig: "policy.json",
+            outputDir: "output", seedDir: "seed", enabledMonitors: ["weather"], sources: [],
+        }));
+        const limited = loadDeployment(root);
+        await withCivicProfile(limited.profile, () => withDeployment(limited, () => {
+            expect(() => assertCivicProducerSupported("alert-nws-weather")).not.toThrow();
+            expect(() => assertCivicProducerSupported("alert-fuel")).toThrow("no configured adapter");
+            expect(() => assertCivicProducerSupported("alert-noaa-tsunami")).toThrow("no configured adapter");
+        }));
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
 test("consumer paths reject traversal and root adoption", () => { expect(() => deploymentPath("/tmp/test", "../foreign")).toThrow(); expect(() => deploymentPath("/tmp/test", ".")).toThrow(); });
 test("actual CLI renders a configured second region and refuses a changed published identity", async () => {
     const root = mkdtempSync(join(tmpdir(), "regional-cli-"));

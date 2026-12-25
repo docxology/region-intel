@@ -100,10 +100,12 @@ function readHistory(source: CorrelationSource): CorrelationEvent[] {
 }
 
 /** Per-source severity, covering the extended monitors the analytics layer does not know. */
-function severityFor(source: CorrelationSource, r: Record<string, unknown>): string {
+export function severityFor(source: CorrelationSource, r: Record<string, unknown>): string {
   const str = (v: unknown): string => (typeof v === "string" ? v : "");
   switch (source) {
-    case "tsunami": return str(r.severity) || "alert";
+    // The tsunami monitor persists its composite `threatLevel` alongside the
+    // CAP `severity` enum; prefer the composite tier (mirrors alert_analytics).
+    case "tsunami": return str(r.threatLevel) || str(r.severity) || "alert";
     case "earthquake": {
       const mag = typeof r.magnitude === "number" ? r.magnitude : typeof r.mag === "number" ? r.mag : 0;
       return mag >= 6 ? "WARNING" : "WATCH";
@@ -125,9 +127,11 @@ function severityFor(source: CorrelationSource, r: Record<string, unknown>): str
     case "tides":
     case "fishing": return str(r.level) || "CALM";
     case "drought": return str(r.severity) || "NONE";
-    case "smoke": return str(r.level) || "UNKNOWN";
-    case "roads":
-    case "schools": return str(r.severity) || "ADVISORY";
+    // The HMS monitor persists `peakLevel`, not `level`.
+    case "smoke": return str(r.peakLevel) || str(r.level) || "UNKNOWN";
+    case "roads": return str(r.severity) || "ADVISORY";
+    // The school monitor persists `status` (OPEN | CLOSED | ...), not `severity`.
+    case "schools": return str(r.status) || "ADVISORY";
     // The monitor persists `level` (its classified criticality) per broadcast.
     case "uscg": return str(r.level) || "CALM";
     case "psps": return str(r.level) || str(r.severity) || "alert";

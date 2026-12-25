@@ -3,6 +3,7 @@ import { resolve, relative, isAbsolute } from "node:path";
 import { readFileSync, lstatSync } from "node:fs";
 import { validateCivicProfile, type CivicProfile } from "./civic_profile.js";
 import { validateRegionConfig, type RegionConfig } from "./region_config.js";
+import { ALERT_MONITOR_PRODUCERS } from "./alerts/monitor_producers.js";
 export interface DeploymentSource {
     id: string;
     name: string;
@@ -89,8 +90,8 @@ export function deploymentAllowsProducer(name: string, profileId: string): boole
     const d = deploymentScope.getStore();
     if (!d || d.profile.id !== profileId)
         return false;
-    const producers: Record<string, string> = { "alert-fuel": "fuel", "alert-usgs-earthquake": "earthquake", "alert-nws-weather": "weather", "alert-epa-airnow": "airquality", "alert-calfire-wildfire": "wildfire", "alert-usdm-drought": "drought", "alert-pge-psps": "psps", "alert-hrrr-smoke": "smoke", "alert-caltrans-roads": "roads", "alert-dusd-schools": "schools" };
-    return name === "runallalertmonitors" || !!producers[name] && d.config.enabledMonitors.includes(producers[name]!);
+    const monitor = ALERT_MONITOR_PRODUCERS[name];
+    return name === "runallalertmonitors" || !!monitor && d.config.enabledMonitors.includes(monitor);
 }
 export function assertDeploymentMonitorSelection(selected: readonly string[] | undefined): void {
     const deployment = deploymentScope.getStore();

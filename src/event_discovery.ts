@@ -952,9 +952,9 @@ export function loadEventSources(root = process.cwd()): EventSourceRecord[] {
   }
 }
 
-function loadExistingEvents(root: string): ExistingEventRef[] {
+function loadExistingEvents(): ExistingEventRef[] {
   try {
-    const parsed = JSON.parse(readFileSync(join(root, "events", "events.json"), "utf-8")) as { events?: Array<{ title?: unknown; dateStart?: unknown }> };
+    const parsed = JSON.parse(readFileSync(join(outputRoot(), "events", "events.json"), "utf-8")) as { events?: Array<{ title?: unknown; dateStart?: unknown }> };
     return (parsed.events ?? [])
       .filter(event => typeof event.title === "string")
       .map(event => ({ title: event.title as string, dateStart: typeof event.dateStart === "string" ? event.dateStart : null }));
@@ -969,18 +969,18 @@ let idCounter = 0;
 export async function buildDiscoveryArtifact(
   generatedAt = new Date().toISOString(),
   root = process.cwd(),
-  options: { resolveLlm?: (listingText: string) => Promise<LlmResolution | null>; includeNetwork?: boolean } = {},
+  options: { resolveLlm?: (listingText: string) => Promise<LlmResolution | null>; includeNetwork?: boolean; fixtureOrigin?: string } = {},
 ): Promise<DiscoveryArtifact> {
   const includeNetwork = options.includeNetwork ?? true;
   const sources = loadEventSources(root);
   const counters: DropCounters = { droppedAmbiguous: 0, droppedUndated: 0 };
 
   const results = includeNetwork
-    ? await Promise.all(sources.map(async source => ({ source, ...(await discoverFromSource(source, counters, { resolveLlm: options.resolveLlm })) })))
+    ? await Promise.all(sources.map(async source => ({ source, ...(await discoverFromSource(source, counters, { resolveLlm: options.resolveLlm, fixtureOrigin: options.fixtureOrigin })) })))
     : sources.map(source => ({ source, status: "ok" as const, httpStatus: undefined as number | undefined, error: undefined as string | undefined, events: [] as DiscoveredEvent[] }));
 
   const flat: DiscoveredEvent[] = results.flatMap(result => result.events);
-  const reconciliation = reconcileDiscoveries(flat, loadExistingEvents(root));
+  const reconciliation = reconcileDiscoveries(flat, loadExistingEvents());
 
   const events = reconciliation.merged.map(item => ({
     ...item,

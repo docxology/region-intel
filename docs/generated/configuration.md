@@ -117,7 +117,7 @@ Parsed from TypeScript source without evaluating modules or reading environment 
 | `PUSH_SUBSCRIBER` | [src/notifications/push.ts:23](../../src/notifications/push.ts#L23) | `env("PUSH_SUBSCRIBER")` | not declared at this read |
 | `PUSH_SUBSCRIBER` | [src/notifications/push.ts:62](../../src/notifications/push.ts#L62) | `env("PUSH_SUBSCRIBER")` | not declared at this read |
 | `RATE_LIMIT_MS` | [src/constants.ts:35](../../src/constants.ts#L35) | `envInt("RATE_LIMIT_MS", 2000)` | `2000` |
-| `REGION_CONFIG` | [src/region_config.ts:272](../../src/region_config.ts#L272) | `process.env.REGION_CONFIG` | not declared at this read |
+| `REGION_CONFIG` | [src/region_config.ts:278](../../src/region_config.ts#L278) | `process.env.REGION_CONFIG` | not declared at this read |
 | `REGION_CONFIG` | [src/regional_cli.ts:16](../../src/regional_cli.ts#L16) | `process.env.REGION_CONFIG` | not declared at this read |
 | `REGION_DEPLOYMENT` | [src/regional_cli.ts:13](../../src/regional_cli.ts#L13) | `process.env.REGION_DEPLOYMENT` | `"region.json"` |
 | `REGION_DEPLOYMENT` | [src/regional_cli.ts:44](../../src/regional_cli.ts#L44) | `process.env.REGION_DEPLOYMENT` | `"region.json"` |

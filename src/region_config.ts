@@ -61,7 +61,7 @@ export interface RegionAlerts {
   smoke: { box: { lonMin: number; latMin: number; lonMax: number; latMax: number } };
   roads: { routes: string[]; textUrl: string; county: string };
   schools: { district: string; websiteUrl: string; alertsUrl: string; fallbackUrl: string };
-  uscg: { district: number; windowDays: number; listUrl: string; messageUrl: string };
+  uscg: { district: number; windowDays: number; listUrl: string; messageUrl: string; relevanceKeywords?: string[] };
   permits: { catalogUrl: string };
   dredging: { sitemapUrl: string; windowDays: number };
   fuel: { state: string; seriesId: string; url: string; spikeThreshold: number; trendWeeks: number };
@@ -119,7 +119,13 @@ export const REGION_CONFIG_SCHEMA: ValueSchema = closed({
     smoke: closed({ box: closed({ lonMin: coordinate(-180, 180), latMin: coordinate(-90, 90), lonMax: coordinate(-180, 180), latMax: coordinate(-90, 90) }) }),
     roads: closed({ routes: { type: "array", minItems: 1, maxItems: 50, uniqueItems: true, items: identifier("^[0-9]{1,3}$", 3) }, textUrl: url, county: identifier("^[^\\u0000-\\u001f\\u007f]{1,100}$", 100) }),
     schools: closed({ district: identifier("^[^\\u0000-\\u001f\\u007f]{1,150}$", 150), websiteUrl: url, alertsUrl: url, fallbackUrl: url }),
-    uscg: closed({ district: { type: "integer", minimum: 1, maximum: 99 }, windowDays: { type: "integer", minimum: 1, maximum: 365 }, listUrl: url, messageUrl: url }),
+    uscg: closed({
+      district: { type: "integer", minimum: 1, maximum: 99 },
+      windowDays: { type: "integer", minimum: 1, maximum: 365 },
+      listUrl: url,
+      messageUrl: url,
+      relevanceKeywords: { type: "array", minItems: 1, maxItems: 50, uniqueItems: true, items: identifier("^[^\\u0000-\\u001f\\u007f]{1,100}$", 100) },
+    }, ["district", "windowDays", "listUrl", "messageUrl"]),
     permits: closed({ catalogUrl: url }),
     dredging: closed({ sitemapUrl: url, windowDays: { type: "integer", minimum: 1, maximum: 365 } }),
     fuel: closed({ state: identifier("^[A-Za-z][A-Za-z .-]{1,49}$", 50), seriesId: identifier("^[A-Z0-9_]{1,64}$", 64), url, spikeThreshold: { type: "number", minimum: 0, maximum: 1 }, trendWeeks: { type: "integer", minimum: 1, maximum: 52 } }),
