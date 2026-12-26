@@ -1,5 +1,11 @@
 # Shared-platform extraction
 
+## [3.3.1] - 2026-12-26
+
+### Changed
+
+- Version metadata aligned to repository standard.
+
 ## Manuscript member identity hardening
 
 - Compare complete filename and tool-key arrays structurally, count prototype-named
