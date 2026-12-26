@@ -1,4 +1,4 @@
-# API index — compliance-region-intel
+# API index — region-intel
 
 Generated-by-hand starting point; refine with the repository's real public API.
 

@@ -1,4 +1,4 @@
-# Documentation index — compliance-region-intel
+# Documentation index — region-intel
 
 | Document | Purpose |
 | --- | --- |

@@ -1,11 +1,11 @@
 {
   "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
   "@type": "SoftwareSourceCode",
-  "name": "compliance-region-intel",
+  "name": "region-intel",
   "description": "Region Intel is a Bun and TypeScript library for working with regional civic records. It maintains shared methods for evidence custody, corpus analysis, and publication. Regional deployments own their policy, source selection, accepted records, and delivery schedule.",
   "version": "3.3.1",
   "license": "https://spdx.org/licenses/Apache-2.0",
-  "codeRepository": "https://github.com/docxology/compliance-region-intel",
+  "codeRepository": "https://github.com/docxology/region-intel",
   "author": [
     {
       "@type": "Person",

@@ -1,6 +1,6 @@
 # Versioning and releases
 
-`compliance-region-intel` uses Semantic Versioning (or CalVer `YYYY.MM.DD[.N]`). The version
+`region-intel` uses Semantic Versioning (or CalVer `YYYY.MM.DD[.N]`). The version
 must agree in `pyproject.toml`, the package `__version__` when present,
 `CITATION.cff`, and the newest released `CHANGELOG.md` heading.
 
