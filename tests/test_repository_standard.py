@@ -1,4 +1,4 @@
-"""Repository-standard sanity tests for compliance-region-intel."""
+"""Repository-standard sanity tests for region-intel."""
 
 from pathlib import Path
 
