@@ -164,3 +164,19 @@ test("authored raw active content and TeX file operations never reach the native
         }
     } finally {await rm(d.root,{recursive:true,force:true});}
 });
+
+test("manuscript figures directory is allowed while other non-file entries are rejected", async () => {
+    const d = await fixture();
+    try {
+        await mkdir(join(d.root, "docs/manuscript/figures"), { recursive: true });
+        await writeFile(join(d.root, "docs/manuscript/figures/README.md"), "# Manuscript figures\n");
+        await expect(checkRegionalManuscript(d)).resolves.toBeDefined();
+        await mkdir(join(d.root, "docs/manuscript/figures/nested"), { recursive: true });
+        await expect(checkRegionalManuscript(d)).rejects.toThrow("regular files");
+        await rm(join(d.root, "docs/manuscript/figures"), { recursive: true, force: true });
+        await mkdir(join(d.root, "docs/manuscript/other"), { recursive: true });
+        await expect(checkRegionalManuscript(d)).rejects.toThrow("Manuscript sources must be regular files");
+    } finally {
+        await rm(d.root, { recursive: true, force: true });
+    }
+});
