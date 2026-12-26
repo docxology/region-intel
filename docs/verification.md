@@ -1,4 +1,4 @@
-# Verification — compliance-region-intel
+# Verification — region-intel
 
 Run these checks from a clean checkout:
 
