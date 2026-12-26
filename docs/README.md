@@ -23,7 +23,7 @@ The [Crescent compatibility guide](reference-application.md) documents the retai
 | [Architecture](architecture.md) | System design, data flow diagrams, full module dependency graph |
 | [Module guides](modules/README.md) | Shared methods, their inputs, and their output surfaces |
 | [Configuration](configuration.md) | All env vars, constants, and tuning parameters |
-| [API Reference](api-reference.md) | Selected module exports; OpenAPI is the HTTP route authority |
+| [API Reference](api-reference.md) | Selected module exports; [generated REST endpoint index](api/index.md) derives from OpenAPI, the HTTP route authority |
 | [Generated documentation inventories](generated/README.md) | References derived from TypeScript and OpenAPI |
 | [Region-Intel](region-intel.md) | Completed repository split and shared versus consumer ownership |
 | [Project Review](project-review.md) | Current-state findings, cleanup decisions, and verification receipts |

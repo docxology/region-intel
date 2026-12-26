@@ -1,0 +1,30 @@
+version = 1
+
+[[annotations]]
+path = [
+  "src/**",
+  "tests/**",
+  "scripts/**",
+  "docs/**",
+  "pages-data/**",
+  "configs/**",
+  ".github/**",
+  "*.md",
+  "*.cff",
+  "*.toml",
+  "*.yaml",
+  "*.yml",
+  "*.json",
+  "*.ts",
+  "*.lock",
+  "*.tsconfig",
+  "CNAME",
+  "Dockerfile",
+  "docker-compose.yml",
+  "openapi.yaml",
+  "run.sh",
+  "LICENSE",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Daniel Ari Friedman"
+SPDX-License-Identifier = "CC-BY-SA-4.0"
