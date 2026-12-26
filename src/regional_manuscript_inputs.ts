@@ -68,9 +68,18 @@ export async function inputs(d: LoadedDeployment): Promise<Input> {
             throw new Error("Manuscript cover must be a PNG");
         assets["figures/cover.png"] = bytes;
     }
-    const entries = await readdir(deploymentPath(d.root, SOURCE), { withFileTypes: true });
-    if (entries.some(e => !e.isFile()))
+    const sourceDir = deploymentPath(d.root, SOURCE);
+    const entries = await readdir(sourceDir, { withFileTypes: true });
+    const figuresEntry = entries.find(e => e.name === "figures");
+    if (entries.some(e => !e.isFile() && e !== figuresEntry))
         throw new Error("Manuscript sources must be regular files");
+    if (figuresEntry) {
+        if (!figuresEntry.isDirectory())
+            throw new Error("Manuscript figures must be a directory");
+        const figureEntries = await readdir(deploymentPath(d.root, SOURCE + "/figures"), { withFileTypes: true });
+        if (figureEntries.some(e => !e.isFile()))
+            throw new Error("Manuscript figure entries must be regular files");
+    }
     const names = entries.map(e => e.name).filter(n => /^\d{2}_.*\.md$/.test(n)).sort();
     if (names.length !== 10)
         throw new Error("Regional manuscript requires ten numbered sections");
