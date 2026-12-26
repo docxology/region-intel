@@ -11,3 +11,9 @@ For an offline first look, start with the [synthetic corpus fixture](docs/exampl
 - [Crescent compatibility guide](docs/reference-application.md) documents the retained reference application.
 
 The [historical Crescent manuscript](docs/archive/crescent-manuscript/README.md) and [release history](CHANGELOG.md) record their original evidence dates and scope.
+
+## Repository standard
+
+- Tests: run the suite under `tests/` (see `docs/guides/testing.md` and `docs/verification.md`).
+- License: see `LICENSE`.
+- Citation: see `CITATION.cff` and `docs/releases/`.
