@@ -1,4 +1,4 @@
-# Shared-platform extraction
+# Changelog
 
 ## [3.3.1] - 2026-12-26
 
@@ -6,7 +6,9 @@
 
 - Version metadata aligned to repository standard.
 
-## Manuscript member identity hardening
+## History before 3.3.1
+
+### Shared-platform extraction notes
 
 - Compare complete filename and tool-key arrays structurally, count prototype-named
   files, and reject collision substitutions with real-files regression controls.

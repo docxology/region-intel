@@ -6,7 +6,7 @@ A civic profile declares jurisdiction identity, timezone, corpus namespace, and 
 
 Provenance distinguishes a source entity, the activity that derived an artifact, and the accountable actor [@lebo2013provo]. In Region Intel the installed package supplies code and shared assets, while the consuming repository supplies policy, selected sources, and accepted inputs. Artifact hashes bind the bytes associated with a particular edition.
 
-![Conceptual architecture of regional evidence, template rendering, and publication review.](../../output/figures/method-architecture.png){#fig:method-architecture}
+![Conceptual architecture of regional evidence, template rendering, and publication review.](../../assets/method-architecture.png){#fig:method-architecture}
 
 ## Document units
 
