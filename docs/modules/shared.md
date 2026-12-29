@@ -148,7 +148,20 @@ for pipeline receipts.
 
 ## `src/shared/output_fence.ts` — The Output Fence
 
-Proof that running the test suite did not modify the real `output/` corpus: the gate snapshots every regular file's size and hash before and after the suite and fails on any drift. `output/` is gitignored, so nothing else would catch a test writing into the artifact tree.
+The gate snapshots regular files before and after both test runs, including
+failed and timed-out runs. It compares file size, modification time and a
+streamed SHA-256 digest. A same-size edit can leave the timestamp unchanged.
+Restoring the original bytes can leave a new timestamp. Either difference
+fails the gate. A write that restores both the content and the timestamp
+between snapshots is invisible to this check.
+
+The fence rejects symbolic links in the root path and skips link entries
+inside the tree. A missing output directory is an empty snapshot. Other
+directory and file read errors fail the check.
+
+`fingerprintOutputFile(path: string): Promise<string>` in `shared/data.ts`
+reads a regular file in 64 KiB chunks and returns `size:mtimeNs:sha256`.
+The full gate reads each distinct output tree four times.
 
 ## Owned execution and transactions
 

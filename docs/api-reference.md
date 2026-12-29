@@ -225,6 +225,7 @@ An unregistered page cannot authorize closing another root's browser.
 | `loadArticle` | `data.ts` | `(guid) → Promise<ArticlePage>` | Load single article JSON |
 | `loadAllArticles` | `data.ts` | `() → Promise<ArticlePage[]>` | Load all article JSONs |
 | `loadAllSections` | `data.ts` | `() → Promise<FlatSection[]>` | All sections with article metadata |
+| `fingerprintOutputFile` | `data.ts` | `(path: string) → Promise<string>` | Return `size:mtimeNs:sha256` for one regular file in a checked directory. See the [output fence](modules/shared.md). |
 
 ---
 

@@ -1,6 +1,7 @@
 /** Shared data loading layer for reading scraped output */
-import { readFile, readdir } from "fs/promises";
-import { existsSync } from "fs";
+import { open, readFile, readdir } from "fs/promises";
+import { constants, existsSync } from "fs";
+import { createHash } from "node:crypto";
 import type {
   TocNode,
   ScrapeManifest,
@@ -240,4 +241,30 @@ export async function hasArticles(): Promise<boolean> {
   if (!existsSync(paths.articles)) return false;
   const files = await readdir(paths.articles);
   return files.some(f => f.endsWith(".json"));
+}
+
+/** Read one regular file for the suite's output fence without buffering an entire artifact. */
+export async function fingerprintOutputFile(path: string): Promise<string> {
+  const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const before = await handle.stat({ bigint: true });
+    if (!before.isFile()) throw new Error(`Expected a regular output file: ${path}`);
+    const digest = createHash("sha256");
+    const buffer = Buffer.allocUnsafe(64 * 1024);
+    let size = 0n;
+    while (size < before.size) {
+      const { bytesRead } = await handle.read(buffer);
+      if (!bytesRead) break;
+      size += BigInt(bytesRead);
+      digest.update(buffer.subarray(0, bytesRead));
+    }
+    const after = await handle.stat({ bigint: true });
+    if (size !== before.size || before.size !== after.size ||
+        before.mtimeNs !== after.mtimeNs || before.ctimeNs !== after.ctimeNs) {
+      throw new Error(`Output file changed during snapshot: ${path}`);
+    }
+    return `${size}:${after.mtimeNs}:${digest.digest("hex")}`;
+  } finally {
+    await handle.close();
+  }
 }

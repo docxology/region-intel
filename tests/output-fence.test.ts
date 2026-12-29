@@ -9,7 +9,7 @@
  * to catch is exercised here against real temp trees.
  */
 import { describe, expect, test } from "bun:test";
-import { mkdtemp, mkdir, rm, writeFile, utimes } from "fs/promises";
+import { mkdtemp, mkdir, rm, symlink, writeFile, utimes } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
 import { describeDrift, diffTrees, isUnchanged, snapshotTree } from "../src/shared/output_fence.ts";
@@ -35,28 +35,66 @@ describe("output fence: drift is detected", () => {
     });
   });
 
-  test("a file whose CONTENT changed is reported even if its size is identical", async () => {
+  test("a same-size rewrite is detected even when the timestamp is unchanged", async () => {
     await withTree(async root => {
-      await writeFile(join(root, "manifest.json"), '{"articles":{"a":1}}');
+      const file = join(root, "manifest.json");
+      const stamp = new Date(1_700_000_000_000);
+      // Also exercise changes past the first read buffer.
+      const data = Buffer.alloc(130_000, 0x61);
+      await writeFile(file, data);
+      await utimes(file, stamp, stamp);
       const before = await snapshotTree(root);
-      // Same byte count, different bytes — the save/restore pattern's signature.
-      await writeFile(join(root, "manifest.json"), '{"articles":{"b":2}}');
-      const drift = diffTrees(before, await snapshotTree(root));
-      expect(drift.changed).toEqual(["manifest.json"]);
+
+      data[data.length - 1] = 0x62;
+      await writeFile(file, data);
+      await utimes(file, stamp, stamp);
+      expect(diffTrees(before, await snapshotTree(root)).changed).toEqual(["manifest.json"]);
     });
   });
 
-  test("a file restored to its original bytes is still reported, because the write happened", async () => {
+  test("a restored file with a new mtime is still reported", async () => {
     await withTree(async root => {
       const file = join(root, "manifest.json");
       await writeFile(file, '{"articles":{}}');
+      // Avoid relying on the filesystem clock ticking between adjacent writes.
+      const earlier = new Date(1_700_000_000_000);
+      await utimes(file, earlier, earlier);
       const before = await snapshotTree(root);
       await writeFile(file, '{"fixture":true}');
       await writeFile(file, '{"articles":{}}');
-      const drift = diffTrees(before, await snapshotTree(root));
-      // Identical content, moved mtime: save/restore-in-finally is the pattern
-      // that raced and corrupted the corpus, so it must not read as "clean".
-      expect(drift.changed).toEqual(["manifest.json"]);
+      expect(diffTrees(before, await snapshotTree(root)).changed).toEqual(["manifest.json"]);
+    });
+  });
+
+  test("ordinary filenames that match Object properties are tracked", async () => {
+    await withTree(async root => {
+      const before = await snapshotTree(root);
+      for (const name of ["__proto__", "constructor", "toString"]) await writeFile(join(root, name), "");
+      const after = await snapshotTree(root);
+      expect(diffTrees(before, after).added).toEqual(["__proto__", "constructor", "toString"]);
+      expect(diffTrees(after, before).removed).toEqual(["__proto__", "constructor", "toString"]);
+    });
+  });
+
+  test("rejects linked root paths and skips links inside a real tree", async () => {
+    await withTree(async root => {
+      const target = join(root, "target"), alias = join(root, "alias");
+      await mkdir(join(target, "nested"), { recursive: true });
+      await writeFile(join(target, "nested", "data"), "fixture");
+      await symlink(target, alias, "dir");
+      await symlink(join(root, "absent"), join(root, "dangling"), "dir");
+      expect(Object.keys(await snapshotTree(root))).toEqual([join("target", "nested", "data")]);
+      for (const path of [alias, join(alias, "nested"), join(root, "dangling")]) {
+        await expect(snapshotTree(path)).rejects.toThrow("symlinks");
+      }
+    });
+  });
+
+  test("a file at the output root is not an empty directory", async () => {
+    await withTree(async root => {
+      const file = join(root, "not-a-directory");
+      await writeFile(file, "");
+      await expect(snapshotTree(file)).rejects.toThrow();
     });
   });
 
