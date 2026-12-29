@@ -22,6 +22,7 @@ bun test --watch      # Watch mode
 | `toc.test.ts` | `src/toc.ts` — TOC pure functions |
 | `shared-paths.test.ts` | `src/shared/paths.ts` — path constants |
 | `shared-data.test.ts` | `src/shared/data.ts` — data loader contracts |
+| `output-fence.test.ts` | `src/shared/output_fence.ts` — content and timestamp drift, ordinary property names, missing directories and linked paths |
 | `empty-corpus-startup.test.ts` | Actual bounded GUI main startup with genuinely absent/empty data; malformed/orphan/missing/linked corpus rejection |
 | `constants*.test.ts` | `src/constants.ts` — base and env-overridable constants |
 | `logger.test.ts` | `src/logger.ts` — log levels and output suppression |

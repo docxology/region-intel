@@ -9,15 +9,16 @@
  * into the corpus is a mock on a path reachable from a reported result; the only
  * reliable way to find the next one is to measure the tree before and after.
  *
- * The fence is deliberately cheap and total: every regular file's size and
- * modification time. A test that writes the same bytes back still moves mtime,
- * which is correct — save/restore-in-finally is exactly the pattern that failed,
- * and it should be reported rather than tolerated.
+ * Same-size rewrites can share a modification time on coarse clocks, so
+ * compare content too. Keep mtime to detect a save and restore even when
+ * the original bytes have been put back.
  */
-import { readdir, stat } from "fs/promises";
+import { readdir } from "fs/promises";
 import { join, relative } from "path";
+import { fingerprintOutputFile } from "./data.js";
+import { assertSafeFilesystemPath } from "./storage.js";
 
-/** Relative path -> "size:mtimeMs" for every regular file under a tree. */
+/** Relative path to size, modification time and SHA-256 for each regular file. */
 export type TreeSnapshot = Record<string, string>;
 
 /** What changed between two snapshots of the same tree. */
@@ -32,15 +33,18 @@ export interface TreeDrift {
  * snapshot, not an error: a clean clone has no output tree yet.
  */
 export async function snapshotTree(root: string): Promise<TreeSnapshot> {
-  const snapshot: TreeSnapshot = {};
+  root = await assertSafeFilesystemPath(root);
+  const snapshot: TreeSnapshot = Object.create(null);
   const walk = async (directory: string): Promise<void> => {
-    const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
+    const entries = await readdir(directory, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
+      if (directory === root && error.code === "ENOENT") return [];
+      throw error;
+    });
     for (const entry of entries) {
       const full = join(directory, entry.name);
       if (entry.isDirectory()) { await walk(full); continue; }
       if (!entry.isFile()) continue;
-      const info = await stat(full).catch(() => null);
-      if (info) snapshot[relative(root, full)] = `${info.size}:${info.mtimeMs}`;
+      snapshot[relative(root, full)] = await fingerprintOutputFile(full);
     }
   };
   await walk(root);
@@ -49,9 +53,9 @@ export async function snapshotTree(root: string): Promise<TreeSnapshot> {
 
 /** Compare two snapshots of the same tree, newest second. */
 export function diffTrees(before: TreeSnapshot, after: TreeSnapshot): TreeDrift {
-  const added = Object.keys(after).filter(path => !(path in before)).sort();
-  const removed = Object.keys(before).filter(path => !(path in after)).sort();
-  const changed = Object.keys(after).filter(path => path in before && before[path] !== after[path]).sort();
+  const added = Object.keys(after).filter(path => !Object.hasOwn(before, path)).sort();
+  const removed = Object.keys(before).filter(path => !Object.hasOwn(after, path)).sort();
+  const changed = Object.keys(after).filter(path => Object.hasOwn(before, path) && before[path] !== after[path]).sort();
   return { added, removed, changed };
 }
 

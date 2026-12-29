@@ -175,6 +175,10 @@ values. It also projects the complete root `README.md` into GitHub's selected
 rendered content and URL resolution. Both release-gate modes reject generated
 drift. Dynamic configuration reads remain disclosed.
 
+`release_checks.ts` calls `shared/output_fence.ts` before and after each test
+run. The fence checks the root path with `shared/storage.ts` and fingerprints
+regular files through `shared/data.ts`.
+
 `shared/paths.ts` and `shared/run_scope.ts` retain root/cancellation ownership.
 `shared/storage.ts`, `shared/artifact_transaction.ts` and owned process/browser
 receipts protect same-root writes, interrupted publication and descendant
