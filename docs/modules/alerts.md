@@ -165,6 +165,11 @@ North Coast marine bulletins. The calendar estimate is not a verified current
 opening order; follow the cited CDFW source for regulatory decisions. A failed
 bulletin check returns unavailable rather than an empty successful report.
 
+`estimateCrabSeasonStatus(now = new Date())` uses the local calendar date.
+The recreational estimate starts November 4 and the commercial estimate
+starts on the first Tuesday on or after November 15. Both include June 30
+of the following year. The same instant supplies `fetchedAt`.
+
 ### Output
 
 `output/fishing/fishing-<timestamp>.json` + `output/fishing/history.jsonl`

@@ -32,32 +32,30 @@ describe("CDFW fishing — crab season estimation", () => {
     expect(status.fetchedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
   });
 
-  test("November 15+ is commercial season open", () => {
-    // Simulate Nov 20 — middle of commercial season
-    // We test the logic, not the date dependency
-    const now = new Date();
-    const month = now.getMonth() + 1;
-    const day = now.getDate();
+  test("commercial season starts on the first local Tuesday on or after November 15", () => {
+    // A Tuesday on the 15th, a six-day wait, and weekend cutoffs.
+    for (const [year, opener] of [[2022, 15], [2023, 21], [2025, 18], [2026, 17]]) {
+      for (let day = 4; day < opener; day++) {
+        const before = estimateCrabSeasonStatus(new Date(year, 10, day, 23, 59, 59));
+        expect(before.commercialOpen).toBe(false);
+        expect(before.recreationalOpen).toBe(true);
+        expect(before.statusNote).toContain("Pre-season");
+      }
+      const midnight = new Date(year, 10, opener);
+      const opened = estimateCrabSeasonStatus(midnight);
+      expect(opened.commercialOpen).toBe(true);
+      expect(opened.recreationalOpen).toBe(true);
+      expect(opened.statusNote).toContain("estimated OPEN");
+      expect(opened.fetchedAt).toBe(midnight.toISOString());
+    }
+  });
 
-    const status = estimateCrabSeasonStatus();
-
-    // In months 1-6 (Jan-Jun) both seasons should be open
-    if (month >= 1 && month <= 6) {
-      expect(status.commercialOpen).toBe(true);
-      expect(status.recreationalOpen).toBe(true);
+  test("recreation starts November 4 and both seasons end after June 30", () => {
+    for (const date of [new Date(2026, 10, 3), new Date(2027, 6, 1)]) {
+      expect(estimateCrabSeasonStatus(date)).toMatchObject({ commercialOpen: false, recreationalOpen: false });
     }
-    // In months 7-10 (Jul-Oct) both seasons should be closed
-    if (month >= 7 && month <= 10) {
-      expect(status.commercialOpen).toBe(false);
-      expect(status.recreationalOpen).toBe(false);
-    }
-    // Nov 1-3: recreational closed, commercial closed
-    if (month === 11 && day <= 3) {
-      expect(status.recreationalOpen).toBe(false);
-    }
-    // Nov 4+: recreational open
-    if (month === 11 && day >= 4) {
-      expect(status.recreationalOpen).toBe(true);
+    for (const date of [new Date(2026, 11, 1), new Date(2027, 0, 1), new Date(2027, 5, 30)]) {
+      expect(estimateCrabSeasonStatus(date)).toMatchObject({ commercialOpen: true, recreationalOpen: true });
     }
   });
 

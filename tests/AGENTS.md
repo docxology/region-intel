@@ -47,7 +47,8 @@ bun test --watch      # Watch mode
 | `youtube_monitor.test.ts` | `src/youtube_monitor.ts` — VTT parsing and bounded listing failures |
 | `triplicate_monitor.test.ts` | `src/triplicate_monitor.ts` — extraction, retry, policy, and idempotency |
 | `curation.test.ts` | `src/curation.ts` — grounding, provider degradation, and domain tags |
-| `alerts*.test.ts` | `src/alerts/*` — monitor contracts, severity, AQI, wildfire, marine |
+| `alerts*.test.ts` | `src/alerts/*` — monitor contracts, local crab season boundaries, severity, AQI, wildfire, marine |
+| `report-period.test.ts` | `src/monthly_report.ts` — UTC interval boundaries across histories, batches, curated arrays and meeting document changes |
 | `ndbc-parser.test.ts` | `src/alerts/ndbc_marine.ts` — line parsing, units, and severity |
 | `new-monitors.test.ts` | `src/alerts/{permits,dredging,fuel,pacfin,ais}.ts` — the five 2026-09-28 expansion monitors over real captured fixtures, with per-monitor negative controls |
 | `connector.test.ts` | `src/alerts/connector.ts` + the five expansion monitors' live wiring — timeout, streaming size cap, per-host rate limit, and robots-gate bounds over real local `Bun.serve` HTTP servers; typed degradation (`timeout`/`size`/`robots`/`status`/`network`); no mocks |

@@ -357,13 +357,19 @@ not mark the idempotency store complete; the daily output is upserted by
 source ID so retries cannot append duplicate visible records. Batch telemetry
 is written to `output/state/curation-report.json`.
 
-`bun run report [YYYY-MM]` uses UTC period bounds rather than string-prefix
-matching, validates timestamps, and emits both
+`bun run report [YYYY-MM]` includes instants from the first UTC midnight of
+the month up to, but excluding, the next month's first UTC midnight. Numeric
+offsets are applied before comparison. `readBatchItems(dir, period, include?)`
+uses each array item's timestamp or the object batch's `fetchedAt`. Meeting
+document changes use the same batch clock. The latest health report can
+supplement them only when its `checkedAt` falls in that interval.
+
+The command emits both
 `output/reports/monthly-YYYY-MM.md` and
 `output/reports/monthly-YYYY-MM.json`. The JSON companion contains period
 boundaries, numeric metrics, warnings, artifact paths, and a typed aggregate
-source-health summary. Malformed records are excluded and reported as
-warnings; they never become fabricated activity. The report's meeting
+source-health summary. Invalid history timestamps generate warnings.
+Batches with missing or invalid retrieval timestamps are skipped. The report's meeting
 subsection (rendered by `renderMeetingVotesSection` from pure builders
 `buildMeetingVoteRows` / `collectDocumentDrift`) surfaces recorded vote
 tallies, agenda/minutes SHA-256 drift, and agenda-topic → code-section
