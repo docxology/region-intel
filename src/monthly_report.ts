@@ -60,7 +60,7 @@ function readJson(filePath: string): any | null {
   try { return JSON.parse(readFileSync(filePath, 'utf-8')); } catch { return null; }
 }
 
-/** Filter JSONL records to those within the given year-month (YYYY-MM) */
+/** Validate a report month (YYYY-MM) and compute its half-open UTC interval. */
 export function parseTargetMonth(targetMonth?: string, now: Date = new Date()): { month: string; year: number; monthIndex: number; start: Date; end: Date; label: string } {
   const candidate = targetMonth ?? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(candidate)) {
@@ -81,6 +81,11 @@ export function parseTargetMonth(targetMonth?: string, now: Date = new Date()): 
   };
 }
 
+function inUtcInterval(timestamp: string, start: Date, end: Date): boolean {
+  const time = Date.parse(timestamp);
+  return time >= start.getTime() && time < end.getTime();
+}
+
 export function inPeriod(records: any[], start: Date, end: Date): { items: any[]; invalidTimestamps: number } {
   let invalidTimestamps = 0;
   const items = records.filter(r => {
@@ -89,13 +94,17 @@ export function inPeriod(records: any[], start: Date, end: Date): { items: any[]
       if (ts) invalidTimestamps++;
       return false;
     }
-    const time = Date.parse(ts);
-    return time >= start.getTime() && time < end.getTime();
+    return inUtcInterval(ts, start, end);
   });
   return { items, invalidTimestamps };
 }
 
-function readBatchItems(dir: string, month: string, include: (item: any) => boolean = () => true): any[] {
+/** Object batches use one retrieval clock. Legacy arrays carry a clock per item. */
+export function readBatchItems(
+  dir: string,
+  { start, end }: { start: Date; end: Date },
+  include: (item: any) => boolean = () => true,
+): any[] {
   if (!existsSync(dir)) return [];
   const items: any[] = [];
   for (const file of readdirSync(dir).filter(f => f.endsWith('.json'))) {
@@ -104,12 +113,11 @@ function readBatchItems(dir: string, month: string, include: (item: any) => bool
       items.push(...batch.filter(item => {
         if (!include(item)) return false;
         const ts = item?.curatedAt ?? item?.fetchedAt ?? item?.pubDate ?? item?.date ?? '';
-        const parsed = Date.parse(ts);
-        return Number.isFinite(parsed) && new Date(parsed).toISOString().startsWith(month);
+        return inUtcInterval(ts, start, end);
       }));
       continue;
     }
-    if (!batch || !isIsoTimestamp(batch.fetchedAt) || !batch.fetchedAt.startsWith(month)) continue;
+    if (!batch || !isIsoTimestamp(batch.fetchedAt) || !inUtcInterval(batch.fetchedAt, start, end)) continue;
     if (Array.isArray(batch.items)) items.push(...batch.items.filter(include));
   }
   return items;
@@ -213,9 +221,14 @@ function normalizeDrift(d: unknown): DocumentDrift | null {
  * `govMeetingsDir` record drift at change time (union over the whole month);
  * the health artifact holds only the latest run, so a change that happened
  * mid-month is visible even after newer runs overwrite the health artifact.
+ * Check the health envelope's own clock as well. Bare arrays are supported
+ * for callers that already selected the month's drift.
  * Deduplicated by (url, previous hash, current hash). Never throws.
  */
 export function collectDocumentDrift(govMeetingsDir: string, month: string, healthDrift: unknown): DocumentDrift[] {
+  let period: ReturnType<typeof parseTargetMonth>;
+  try { period = parseTargetMonth(month); } catch { return []; }
+  const { start, end } = period;
   const drift: DocumentDrift[] = [];
   const seen = new Set<string>();
   const push = (d: unknown): void => {
@@ -231,11 +244,16 @@ export function collectDocumentDrift(govMeetingsDir: string, month: string, heal
       const batch = asRecord(readJson(join(govMeetingsDir, file)));
       if (!batch) continue;
       const fetchedAt = batch.fetchedAt;
-      if (typeof fetchedAt !== 'string' || !isIsoTimestamp(fetchedAt) || !fetchedAt.startsWith(month)) continue;
+      if (!isIsoTimestamp(fetchedAt) || !inUtcInterval(fetchedAt, start, end)) continue;
       if (Array.isArray(batch.documentDrift)) for (const d of batch.documentDrift) push(d);
     }
   }
-  if (Array.isArray(healthDrift)) for (const d of healthDrift) push(d);
+  const health = asRecord(healthDrift);
+  if (health && isIsoTimestamp(health.checkedAt) && inUtcInterval(health.checkedAt, start, end)) {
+    if (Array.isArray(health.documentDrift)) for (const d of health.documentDrift) push(d);
+  } else if (Array.isArray(healthDrift)) {
+    for (const d of healthDrift) push(d);
+  }
   return drift;
 }
 
@@ -398,9 +416,9 @@ async function generateMonthlyReportOwned(targetMonth: string | undefined, now: 
   const tides = periodItems('Tide history', readJsonl(join(outputRoot(), 'tides', 'history.jsonl')));
   const fishing = periodItems('Fishing history', readJsonl(join(outputRoot(), 'fishing', 'history.jsonl')));
 
-  const newsItems = readBatchItems(paths.news, month, item => isActiveNewsSource(item?.source));
-  const meetingItems = readBatchItems(paths.govMeetings, month);
-  const curatedItems = readBatchItems(paths.curated, month);
+  const newsItems = readBatchItems(paths.news, period, item => isActiveNewsSource(item?.source));
+  const meetingItems = readBatchItems(paths.govMeetings, period);
+  const curatedItems = readBatchItems(paths.curated, period);
   const newsCount = newsItems.length;
 
   const newsHealth = readJson(paths.newsHealth);
@@ -646,7 +664,7 @@ async function generateMonthlyReportOwned(targetMonth: string | undefined, now: 
   }
   lines.push('');
   const meetingVoteRows = buildMeetingVoteRows(meetingItems);
-  const meetingDrift = collectDocumentDrift(paths.govMeetings, month, meetingHealth?.documentDrift);
+  const meetingDrift = collectDocumentDrift(paths.govMeetings, month, meetingHealth);
   let agendaCodeRefs: AgendaCodeRef[] = [];
   try {
     agendaCodeRefs = await crossReferenceAgendaTopics(

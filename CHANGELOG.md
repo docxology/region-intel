@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Apply the report's UTC month boundaries to offset-stamped batches, array
+  items and meeting document changes, including the latest health report.
+- Start the commercial crab season estimate on the first local Tuesday on
+  or after November 15. The estimate still requires official confirmation.
+
 ## [3.3.1] - 2026-12-26
 
 ### Changed

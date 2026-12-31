@@ -263,8 +263,7 @@ export async function fetchCdfwBulletins(): Promise<FishingBulletin[] | null> {
  * This is a rule-based estimate; actual opener may be delayed by CDFW
  * for domoic acid or whale entanglement concerns.
  */
-export function estimateCrabSeasonStatus(): CrabSeasonStatus {
-  const now = new Date();
+export function estimateCrabSeasonStatus(now: Date = new Date()): CrabSeasonStatus {
   const month = now.getMonth() + 1; // 1-based
   const day = now.getDate();
 
@@ -274,9 +273,11 @@ export function estimateCrabSeasonStatus(): CrabSeasonStatus {
     (month === 12) ||
     (month >= 1 && month <= 6);
 
-  // Commercial season: ~Nov 15 (first Tue on/after) – Jun 30
+  // First local Tuesday on or after November 15, through June 30.
+  const november15 = new Date(now.getFullYear(), 10, 15);
+  const openerDay = 15 + (2 - november15.getDay() + 7) % 7;
   const commercialOpen =
-    (month === 11 && day >= 15) ||
+    (month === 11 && day >= openerDay) ||
     (month === 12) ||
     (month >= 1 && month <= 6);
 
@@ -287,7 +288,7 @@ export function estimateCrabSeasonStatus(): CrabSeasonStatus {
     : "Dungeness crab season is estimated CLOSED (July–October)";
 
   return {
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: now.toISOString(),
     commercialOpen,
     recreationalOpen,
     statusNote: status,

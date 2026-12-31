@@ -175,6 +175,16 @@ An unregistered page cannot authorize closing another root's browser.
 
 ---
 
+## Monthly reports (`src/monthly_report.ts`)
+
+| Export | Signature | Description |
+| :--- | :--- | :--- |
+| `parseTargetMonth` | `(month?, now?)` | Validate `YYYY-MM` and provide UTC start and exclusive end dates. |
+| `readBatchItems` | `(dir, { start, end }, include?)` | Read JSON batches and arrays in the interval and return items accepted by the optional predicate. |
+| `collectDocumentDrift` | `(dir, month, healthDrift)` | Deduplicate in-month document changes. Pass the timestamped health report or a prefiltered drift array. |
+
+---
+
 ## YouTube and Triplicate monitors
 
 | Export | Module | Description |
@@ -301,6 +311,7 @@ The CLI wrappers are `bun run pages:export` and `bun run pages:validate`.
 
 | Function | Module | Signature | Description |
 | :--- | :--- | :--- | :--- |
+| `estimateCrabSeasonStatus` | `cdfw_fishing.ts` | `(now?: Date) → CrabSeasonStatus` | Estimate local season dates and link to the official source. |
 | `monitorNOAATsunamiAlerts` | `noaa_tsunami.ts` | `() → Promise<void>` | Fetch NOAA CAP alerts, save to `output/alerts/tsunami/` |
 | `monitorUSGSEarthquakeAlerts` | `usgs_earthquake.ts` | `() → Promise<void>` | Fetch USGS GeoJSON, filter by proximity and magnitude |
 | `monitorNWSWeatherAlerts` | `nws_weather.ts` | `() → Promise<void>` | Fetch NWS alerts for CAZ101, categorize by severity |
