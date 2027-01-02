@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Link the unchanged methods diagram from `docs/manuscript/figures/` and
+  stage that same PNG for the pinned Template PDF and HTML readers.
 - Apply the report's UTC month boundaries to offset-stamped batches, array
   items and meeting document changes, including the latest health report.
 - Start the commercial crab season estimate on the first local Tuesday on

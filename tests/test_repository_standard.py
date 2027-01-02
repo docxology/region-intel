@@ -21,3 +21,11 @@ def test_required_docs_exist() -> None:
 def test_manuscript_sections_exist() -> None:
     text = (ROOT / "docs" / "manuscript" / "config.yaml").read_text(encoding="utf-8")
     assert "files:" in text
+
+
+def test_methods_figure_resolves_in_source_and_template() -> None:
+    manuscript = ROOT / "docs" / "manuscript"
+    target = "figures/method-architecture.png"
+    section = (manuscript / "02_methods.md").read_text(encoding="utf-8")
+    assert (manuscript / target).is_file()
+    assert f"]({target}){{#fig:method-architecture}}" in section
