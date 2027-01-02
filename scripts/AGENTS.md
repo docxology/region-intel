@@ -17,6 +17,7 @@ thin Python adapter for the external manuscript renderer.
 
 | Script | npm alias | What it orchestrates (delegates to) |
 | :--- | :--- | :--- |
+| `build_api_docs.py` | `scripts/build_api_docs.py --check` | Delegate the repository-standard API check to Bun |
 | `generate-docs.ts` | `bun run scripts/generate-docs.ts --write` / `--check` | TypeScript AST configuration/exports and structural OpenAPI inventories (`src/doc_inventory.ts`) |
 | `source-coverage.ts` | `bun run scripts/source-coverage.ts` | Read-only registry-grounded retained evidence; prints a bounded public assessment, writes nothing (`src/source_coverage.ts`) |
 | `weekly-check.ts` | `bun run weekly-check` | Full weekly health check: monitor + all 20 alerts (8 core + 12 extended) + news + meetings + analytics (`src/weekly_pipeline.ts`) |

@@ -20,12 +20,12 @@ This is the generated endpoint index for the REST surface; selected TypeScript e
 | GET | `/api/analytics/embeddings` |
 | GET | `/api/analytics/overview` |
 | GET | `/api/analytics/stats` |
+| GET | `/api/annotations` |
 | POST | `/api/annotations` |
 | DELETE | `/api/annotations` |
-| GET | `/api/annotations` |
 | GET | `/api/article/{guid}` |
-| POST | `/api/chat` |
 | GET | `/api/chat` |
+| POST | `/api/chat` |
 | POST | `/api/chat/stream` |
 | GET | `/api/citations/index` |
 | GET | `/api/citations/{guid}` |
