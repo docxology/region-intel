@@ -70,6 +70,7 @@ test("deployment admission covers every canonical alert monitor producer", async
 });
 
 test("consumer paths reject traversal and root adoption", () => { expect(() => deploymentPath("/tmp/test", "../foreign")).toThrow(); expect(() => deploymentPath("/tmp/test", ".")).toThrow(); });
+// This integration test starts more than a dozen real CLI processes in sequence.
 test("actual CLI renders a configured second region and refuses a changed published identity", async () => {
     const root = mkdtempSync(join(tmpdir(), "regional-cli-"));
     try {
@@ -80,7 +81,17 @@ test("actual CLI renders a configured second region and refuses a changed publis
         writeFileSync(join(root, "region.json"), JSON.stringify({ schemaVersion: "region-deployment/v1", civicProfile: "civic.json", regionConfig: "policy.json", outputDir: "output", seedDir: "seed", enabledMonitors: ["weather"], sources: [{ id: "meetings", name: "Council", url: "https://example.invalid/meetings", kind: "meetings" }] }));
         const cli = new URL("../src/regional_cli.ts", import.meta.url).pathname;
         writeFileSync(join(root, "run.ts"), `import {runRegionalCli} from ${JSON.stringify(cli)};await runRegionalCli({root:import.meta.dir});`);
-        const run = async (command: string) => { const p = Bun.spawn([process.execPath, join(root, "run.ts"), command], { cwd: root, stdout: "pipe", stderr: "pipe", env: { ...process.env, REGION_DEPLOYMENT: "region.json" } }); const stdout = await new Response(p.stdout).text(), stderr = await new Response(p.stderr).text(); return { code: await p.exited, stdout, stderr }; };
+        // Drain both pipes while the CLI runs so neither can block the other.
+        const run = async (command: string) => {
+            const p = Bun.spawn([process.execPath, join(root, "run.ts"), command], {
+                cwd: root, stdout: "pipe", stderr: "pipe",
+                env: { ...process.env, REGION_DEPLOYMENT: "region.json" },
+            });
+            const [code, stdout, stderr] = await Promise.all([
+                p.exited, new Response(p.stdout).text(), new Response(p.stderr).text(),
+            ]);
+            return { code, stdout, stderr };
+        };
         expect((await run("validate")).code).toBe(0);
         expect((await run("geo:intel")).code).toBe(0);
         expect((await run("analytics")).code).toBe(0);
@@ -91,9 +102,7 @@ test("actual CLI renders a configured second region and refuses a changed publis
         writeFileSync(join(root,".pages","private-extra.txt"),"must not publish");
         expect((await run("pages:validate")).code).not.toBe(0);
         rmSync(join(root,".pages","private-extra.txt"));
-        writeFileSync(join(root,".pages","private-extra.txt"),"must not publish");
-        expect((await run("pages:validate")).code).not.toBe(0);
-        rmSync(join(root,".pages","private-extra.txt"));
+        expect((await run("pages:validate")).code).toBe(0);
         writeFileSync(join(root, ".pages", "region.json"), JSON.stringify({ profile: { id: "another-region" } }));
         expect((await run("pages:validate")).code).not.toBe(0);
         expect((await run("alerts:tides")).code).not.toBe(0);
@@ -125,7 +134,7 @@ test("actual CLI renders a configured second region and refuses a changed publis
     finally {
         rmSync(root, { recursive: true, force: true });
     }
-});
+}, 20_000);
 
 test("regional publication preserves healthy and unavailable evaluator results", async () => {
  const root=mkdtempSync(join(tmpdir(),"regional-health-"));
