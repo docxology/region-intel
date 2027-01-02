@@ -7,8 +7,8 @@ every reference presentation or source adapter.
 
 `src/api/contracts.ts` parses `openapi.yaml` structurally as the HTTP
 method/authentication/input/response authority. Generated
-[HTTP documentation](../generated/http.md) derives from that same document;
-serialization layout is not a contract. The release gate checks route/method
+[HTTP documentation](../generated/http.md) and the [REST endpoint index](../api/index.md) share one traversal of that document.
+The release gate checks route/method
 parity and rejects deliberately malformed workflow/spec sources.
 
 ## Middleware and admission

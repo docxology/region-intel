@@ -122,6 +122,10 @@ export function publicExportInventory(documents: SourceDocument[]): PublicExport
 
 /** Structural HTTP inventory: serialization layout is irrelevant; refs resolve from the same document. */
 export function httpDocumentation(yaml: string): string {
+  return httpInventories(yaml).inventory;
+}
+
+function httpInventories(yaml: string) {
   const spec = Bun.YAML.parse(yaml) as Record<string, any>;
   if (!spec || !spec.paths || typeof spec.paths !== "object") throw new Error("openapi.yaml has no paths authority");
   const resolve = (raw: Record<string, any>): Record<string, any> => {
@@ -130,14 +134,44 @@ export function httpDocumentation(yaml: string): string {
     return raw.$ref.slice(2).split("/").reduce((value: any, key: string) => value?.[key.replace(/~1/g, "/").replace(/~0/g, "~")], spec);
   };
   const rows: string[] = [];
-  for (const path of Object.keys(spec.paths).sort()) for (const method of ["get", "head", "post", "put", "patch", "delete", "options"]) {
+  const endpoints: string[] = [];
+  for (const path of Object.keys(spec.paths).sort()) for (const method of ["get", "head", "post", "put", "patch", "delete", "options", "trace"]) {
     const operation = spec.paths[path][method]; if (!operation) continue;
+    endpoints.push(`| ${method.toUpperCase()} | \`${cell(path)}\` |`);
     const parameters = [...(spec.paths[path].parameters ?? []), ...(operation.parameters ?? [])].map(resolve).map(parameter => `${parameter.in}:${parameter.name}${parameter.required ? " (required)" : ""}`).join(", ") || "none";
     const body = operation.requestBody ? resolve(operation.requestBody)?.content ?? {} : {};
     const responses = Object.entries(operation.responses ?? {}).filter(([status]) => /^2\d\d$/.test(status)).map(([status, raw]) => `${status} ${Object.keys(resolve(raw as any)?.content ?? {}).join(", ") || "no body"}`).join("; ");
     rows.push(`| \`${method.toUpperCase()} ${cell(path)}\` | ${(operation.security ?? spec.security ?? []).length ? "API key" : "public"} | ${cell(parameters)} | ${cell(Object.keys(body).join(", ") || "none")} | ${cell(responses)} |`);
   }
-  return `# Generated HTTP inventory\n\nGenerated from [openapi.yaml](../../openapi.yaml). GET also permits HEAD at runtime; the rows below are explicit spec operations. Auth and success bodies use the same structural authority as runtime contracts.\n\n| Operation | Auth | Parameters | Request body | Success responses |\n| :--- | :--- | :--- | :--- | :--- |\n${rows.join("\n")}\n`;
+  const inventory = `# Generated HTTP inventory\n\nGenerated from [openapi.yaml](../../openapi.yaml). GET also permits HEAD at runtime; the rows below are explicit spec operations. Auth and success bodies use the same structural authority as runtime contracts.\n\n| Operation | Auth | Parameters | Request body | Success responses |\n| :--- | :--- | :--- | :--- | :--- |\n${rows.join("\n")}\n`;
+  return { inventory, endpoints, spec };
+}
+
+function endpointIndex({ spec, endpoints }: ReturnType<typeof httpInventories>): string {
+  const metadata = [spec.openapi, spec.info?.version, spec.info?.title];
+  if (!metadata.every(value => typeof value === "string" && value.trim())) {
+    throw new Error("REST index requires openapi, info.version and info.title");
+  }
+  const [protocol, version, title] = metadata.map(cell);
+  return `# API reference — region-intel
+
+HTTP route authority: [\`openapi.yaml\`](../../openapi.yaml) (OpenAPI ${protocol}, version ${version}).
+Title: ${title}.
+
+This is the generated endpoint index for the REST surface; selected TypeScript exports are documented in [\`../api-reference.md\`](../api-reference.md) and module guides under [\`../modules/\`](../modules/README.md).
+
+## REST endpoints
+
+| Method | Path |
+| --- | --- |
+${endpoints.join("\n")}
+
+## Other machine-readable documentation
+
+- [OpenAPI specification](../../openapi.yaml)
+- [Selected module exports](../api-reference.md)
+- [Generated inventories](../generated/README.md)
+`;
 }
 
 type MarkdownRange = { start: number; end: number };
@@ -308,7 +342,7 @@ export function githubReadmeDocumentation(markdown: string): string {
   return `<!-- Generated from README.md by bun run docs:generate. Edit README.md and regenerate. -->\n\n${projected}`;
 }
 
-export const GENERATED_DOCUMENTS = ["docs/generated/configuration.md", "docs/generated/exports.md", "docs/generated/http.md", ".github/README.md"] as const;
+export const GENERATED_DOCUMENTS = ["docs/generated/configuration.md", "docs/generated/exports.md", "docs/generated/http.md", "docs/api/index.md", ".github/README.md"] as const;
 async function sourceDocuments(root: string): Promise<SourceDocument[]> {
   const documents: SourceDocument[] = [];
   const walk = async (directory: string): Promise<void> => {
@@ -323,7 +357,8 @@ export async function generatedDocumentation(root: string): Promise<Record<(type
   const sources = await sourceDocuments(root), config = configurationInventory(sources), exports = publicExportInventory(sources.filter(source => source.file.startsWith("src/")));
   const configuration = `# Generated configuration inventory\n\nParsed from TypeScript source without evaluating modules or reading environment values. These are source expressions, not validated setting values. Literal env reads and discovered literal-key wrappers are listed; dynamic key reads remain explicit. Runtime coercion, units and valid ranges belong to their declared consumer.\n\n| Variable | Consumer | Source expression | Fallback expression |\n| :--- | :--- | :--- | :--- |\n${config.references.map(row => `| \`${row.name}\` | [${row.file}:${row.line}](../../${row.file}#L${row.line}) | \`${cell(row.expression)}\` | ${row.fallback === null ? "not declared at this read" : `\`${cell(row.fallback)}\``} |`).join("\n")}\n\nDynamic reads (not an assertion of finite variable coverage):\n\n${config.dynamicReads.map(row => `- [${row.file}:${row.line}](../../${row.file}#L${row.line}): \`${cell(row.expression)}\``).join("\n") || "None."}\n`;
   const publicExports = `# Generated public module exports\n\nQualified source exports, independent of similarly named symbols in other modules. Declaration SHA-256 binds signatures/type declarations and exported value initializers; it is not an implementation or behavioral proof. Re-exports are declarations rather than evaluated imports.\n\n| Module | Export | Kind | Declaration SHA-256 |\n| :--- | :--- | :--- | :--- |\n${exports.map(row => `| [${row.file}:${row.line}](../../${row.file}#L${row.line}) | \`${cell(row.name)}\` | ${row.kind} | \`${row.declarationSha256}\` |`).join("\n")}\n`;
-  return { "docs/generated/configuration.md": configuration, "docs/generated/exports.md": publicExports, "docs/generated/http.md": httpDocumentation(await readFile(join(root, "openapi.yaml"), "utf8")), ".github/README.md": githubReadmeDocumentation(await readFile(join(root, "README.md"), "utf8")) };
+  const http = httpInventories(await readFile(join(root, "openapi.yaml"), "utf8"));
+  return { "docs/generated/configuration.md": configuration, "docs/generated/exports.md": publicExports, "docs/generated/http.md": http.inventory, "docs/api/index.md": endpointIndex(http), ".github/README.md": githubReadmeDocumentation(await readFile(join(root, "README.md"), "utf8")) };
 }
 /** Exact, filename-bearing drift failures; historical journals and frozen ISA are never rewritten. */
 export async function validateDocumentationInventory(root: string): Promise<string[]> {
