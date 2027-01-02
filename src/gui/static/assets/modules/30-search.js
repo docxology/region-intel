@@ -54,7 +54,12 @@ function searchKeys(event) {
   if (event.key === "Escape") { hideSearch(); searchInput.focus(); }
   if (["ArrowDown", "ArrowUp"].includes(event.key) && buttons.length) {
     event.preventDefault();
-    const current = buttons.indexOf(document.activeElement), direction = event.key === "ArrowDown" ? 1 : -1;
+    const current = buttons.indexOf(document.activeElement);
+    const direction = event.key === "ArrowDown" ? 1 : -1;
+    if (current === -1) {
+      buttons[direction === 1 ? 0 : buttons.length - 1].focus();
+      return;
+    }
     buttons[(current + direction + buttons.length) % buttons.length].focus();
   }
 }
