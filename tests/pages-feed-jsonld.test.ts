@@ -72,6 +72,38 @@ describe("lane3: syndication feed (§3.6)", () => {
     expect(xml).toContain("lastBuildDate>");
   });
 
+  test("alert GUIDs distinguish alerts and stay stable when a snapshot refreshes", () => {
+    const current = [
+      { monitor: "tides", source: "Harbor station", summary: "High tide advisory", timestamp: "2026-08-27T09:00:00Z" },
+      { monitor: "tides", source: "River station", summary: "High tide advisory", timestamp: "2026-08-27T09:00:00Z" },
+      { monitor: "roads", summary: "Bridge closed for maintenance", timestamp: "2026-08-27T10:00:00Z" },
+    ];
+    const news = [{ title: "Budget review", link: "https://example.com/budget" }];
+    const first = buildPagesFeedXml(snapshotFixture({ news, alerts: { composite: null, current } }));
+    const second = buildPagesFeedXml(snapshotFixture({
+      news,
+      generatedAt: "2026-08-28T08:00:00Z",
+      alerts: {
+        composite: null,
+        current: [
+          { ...current[2], timestamp: "2026-08-28T06:00:00Z" },
+          { ...current[1], timestamp: "2026-08-28T07:00:00Z" },
+          { ...current[0], timestamp: "2026-08-28T08:00:00Z" },
+        ],
+      },
+    }));
+    const guids = (xml: string) =>
+      [...xml.matchAll(/<guid isPermaLink="false">(urn:quadruplicate:alert:[^<]+)<\/guid>/g)]
+        .map(match => match[1]).sort();
+
+    const original = guids(first);
+    expect(original).toHaveLength(3);
+    expect(new Set(original).size).toBe(3);
+    expect(guids(second)).toEqual(original);
+    expect([...first.matchAll(/<link>https:\/\/quadruplicate\.org\/#alerts<\/link>/g)]).toHaveLength(3);
+    expect(first).toContain("<guid>https://example.com/budget</guid>");
+  });
+
   test("feed respects the 60-item cap", () => {
     const items = Array.from({ length: 80 }, (_, index) => ({ title: `Item ${index}`, link: `https://example.com/${index}` }));
     const xml = buildPagesFeedXml(snapshotFixture({ news: items }));

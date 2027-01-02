@@ -861,7 +861,7 @@ function feedItemTitle(item: JsonRecord): string {
  * title are dropped rather than invented.
  */
 export function buildPagesFeedXml(snapshot: PagesSnapshot): string {
-  const items: Array<{ title: string; link: string; description: string; date: string | null }> = [];
+  const items: Array<{ title: string; link: string; description: string; date: string | null; guid?: string }> = [];
   for (const item of snapshot.news) {
     const title = feedItemTitle(item);
     if (!title) continue;
@@ -886,9 +886,13 @@ export function buildPagesFeedXml(snapshot: PagesSnapshot): string {
     const title = feedItemTitle(alert);
     if (!title) continue;
     const monitor = typeof alert.monitor === "string" ? alert.monitor : "unknown";
+    // A monitor refresh can change timestamp even when its headline is unchanged.
+    const source = typeof alert.source === "string" ? alert.source.trim() : "";
+    const guid = `urn:quadruplicate:alert:${publicationHash(JSON.stringify([monitor, source, title]))}`;
     items.push({
       title: sanitizeRenderedText(`Alerts \u00b7 ${monitor}: ${title}`),
       link: `${PAGES_SITE_URL}/#alerts`,
+      guid,
       description: typeof alert.detail === "string" && alert.detail.trim() ? sanitizeRenderedText(alert.detail.slice(0, 500)) : `Current ${monitor} alert state`,
       date: feedItemDate(alert),
     });
@@ -897,7 +901,10 @@ export function buildPagesFeedXml(snapshot: PagesSnapshot): string {
   const entries = items.slice(0, PAGES_FEED_MAX_ITEMS).map(item => {
     const dateTag = item.date ? `\n      <pubDate>${xmlEscape(item.date)}</pubDate>` : "";
     const descTag = item.description ? `\n      <description>${xmlEscape(item.description)}</description>` : "";
-    return `    <item>\n      <title>${xmlEscape(item.title)}</title>\n      <link>${xmlEscape(item.link)}</link>${descTag}${dateTag}\n      <guid>${xmlEscape(item.link)}</guid>\n    </item>`;
+    const guidTag = item.guid
+      ? `<guid isPermaLink="false">${xmlEscape(item.guid)}</guid>`
+      : `<guid>${xmlEscape(item.link)}</guid>`;
+    return `    <item>\n      <title>${xmlEscape(item.title)}</title>\n      <link>${xmlEscape(item.link)}</link>${descTag}${dateTag}\n      ${guidTag}\n    </item>`;
   }).join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0">\n  <channel>\n    <title>${NEWSPAPER_NAME}</title>\n    <link>${PAGES_SITE_URL}/</link>\n    <description>Local Crescent City news, government meetings, and safety alerts from the public intelligence snapshot.</description>\n    <language>en-us</language>\n    <lastBuildDate>${new Date(Date.parse(snapshot.generatedAt)).toUTCString()}</lastBuildDate>\n${entries}\n  </channel>\n</rss>\n`;
 }
