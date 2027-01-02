@@ -15,7 +15,7 @@ const hostAdmissions = new Map<string, Promise<void>>();
 const robotsCache = new Map<string, { body: string; denied?: string; checkedAt: number }>();
 export function setHostRateLimit(host: string, time: number): void { nextAllowedAt.set(host, Math.max(time, nextAllowedAt.get(host) ?? 0)); }
 export function resetConnectorState(): void { nextAllowedAt.clear(); hostAdmissions.clear(); robotsCache.clear(); }
-async function reserveHost(host: string, interval: number, signal: AbortSignal, start: () => void): Promise<void> {
+async function reserveHost(host: string, interval: number, signal: AbortSignal, start: () => Promise<void>): Promise<void> {
   // Reserve the next interval from actual admission, not an expired future slot.
   // Only admission is serialized: response bodies, robots policy and redirects
   // never hold this queue, so a stalled response cannot deadlock another hop.
@@ -25,10 +25,11 @@ async function reserveHost(host: string, interval: number, signal: AbortSignal, 
     let delay: number;
     while ((delay = (nextAllowedAt.get(host) ?? 0) - Date.now()) > 0) await waitWithSignal(delay, signal);
     throwIfAborted(signal);
-    // Dispatch before releasing the turn: no await/microtask can invalidate a
-    // permit between its timestamp and the actual pinned request invocation.
-    start();
-    nextAllowedAt.set(host, Date.now() + Math.max(0, interval));
+    // A queued write can be delayed by the runtime. Hold this turn until the
+    // outgoing request is written, without waiting for headers or the body.
+    const written = start();
+    try { await written; }
+    finally { setHostRateLimit(host, Date.now() + Math.max(0, interval)); }
   });
   // Cancelled waiters retain their place until the predecessor settles; later
   // callers then proceed without inheriting rejection or advancing the clock.
