@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Give RSS alerts stable item IDs while keeping their shared navigation link.
 - Focus the last GUI search result on Up Arrow from the search field.
 - Link the unchanged methods diagram from `docs/manuscript/figures/` and
   stage that same PNG for the pinned Template PDF and HTML readers.
