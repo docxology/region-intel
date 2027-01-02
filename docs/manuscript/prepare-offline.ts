@@ -15,14 +15,15 @@ await Bun.write("output/offline-corpus/corpus-profile.json", JSON.stringify(prof
 await Bun.write("output/offline-corpus/article-sections.csv", profileCsv(profile));
 
 await mkdir("output/figures", { recursive: true });
-await copyFile("docs/assets/method-architecture.png", "output/figures/method-architecture.png");
+const figure = "docs/manuscript/figures/method-architecture.png";
+await copyFile(figure, "output/figures/method-architecture.png");
 const label = "fig:method-architecture";
 const registry = {
     [label]: {
         label,
         filename: "method-architecture.png",
         caption: "Conceptual architecture of regional evidence, template rendering, and publication review.",
-        generated_by: "docs/assets/method-architecture.png",
+        generated_by: figure,
         metadata: {
             alt_text: "Regional evidence and authored sources pass through shared methods and a pinned external template into a separately reviewed publication packet.",
         },
