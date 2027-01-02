@@ -25,6 +25,13 @@ export async function runGuiJourneys(): Promise<void> {
     if (path === "/api/models") return Response.json({ models: ["fixture-model"], defaultModel: "fixture-model" }, { headers: cors });
     if (path === "/api/search") {
       const q = url.searchParams.get("q");
+      if (q === "keyboard") {
+        const results = ["First keyboard result", "Last keyboard result"].map((title, index) => ({
+          section: { ...section, guid: `keyboard-${index}`, title },
+          snippet: "Synthetic keyboard navigation result.",
+        }));
+        return Response.json({ results }, { headers: cors });
+      }
       if (q === "first") { await new Promise(resolve => setTimeout(resolve, 700)); searchFirstFinished = true; }
       return Response.json({ results: [{ section: { ...section, title: q === "first" ? "First delayed response" : "Latest response" }, snippet: section.text.slice(0, 80) }] }, { headers: cors });
     }
@@ -69,6 +76,22 @@ export async function runGuiJourneys(): Promise<void> {
     assert.deepEqual(externalRequests, []);
     await page.locator("#search-input").fill("first"); await page.waitForTimeout(300); await page.locator("#search-input").fill(""); await page.waitForTimeout(750);
     assert.equal(await page.locator("#search-results").isVisible(), false); passed++;
+    const searchField = page.locator("#search-input");
+    const activeResult = page.locator("#search-results button:focus .sr-title");
+    await searchField.fill("keyboard");
+    await page.locator("#search-results button").nth(1).waitFor();
+    await searchField.press("ArrowUp");
+    assert.equal(await activeResult.textContent(), "Last keyboard result");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await activeResult.textContent(), "First keyboard result");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await activeResult.textContent(), "Last keyboard result");
+    await searchField.focus();
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await activeResult.textContent(), "First keyboard result");
+    await page.keyboard.press("Escape");
+    assert.equal(await searchField.evaluate(field => field === document.activeElement), true);
+    await searchField.fill("");
     await page.locator("#chat-toggle").click(); await page.locator("#chat-input").fill("First question"); await page.locator("#chat-input").press("Enter");
     await page.waitForFunction(() => document.querySelector(".chat-status")?.textContent?.startsWith("Generated response"));
     assert.equal(await page.evaluate(() => Reflect.get(window, "pwned")), undefined);
