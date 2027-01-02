@@ -665,7 +665,7 @@ docs/manuscript/             # Evidence-bound IMRAD paper with formal contracts 
 pages-data/             # Reviewed public seed artifacts for static Pages
 output/                 # Scraped data + reports (gitignored)
 .pages/                 # Generated static GitHub Pages snapshot (gitignored)
-openapi.yaml            # OpenAPI 3.0.3 spec (v3.3.1)
+openapi.yaml            # OpenAPI 3.0.3 spec (v2027.1.2)
 ```
 
 ---
@@ -839,7 +839,7 @@ The GUI server (`bun run gui`) exposes a REST API at `http://localhost:3000`:
 | `/api/report/latest.json` | GET | Machine-readable latest report metadata |
 | `/api/health` | GET | Server health check |
 
-> 📋 **Full API spec**: [openapi.yaml](../openapi.yaml) (OpenAPI 3.0.3, v3.3.1)
+> 📋 **Full API spec**: [openapi.yaml](../openapi.yaml) (OpenAPI 3.0.3, v2027.1.2)
 
 ---
 

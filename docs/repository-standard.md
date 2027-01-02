@@ -29,7 +29,7 @@ Requirement words: **MUST** = required (checker failure if absent),
 | `README.md` | MUST | Front door; MUST mention docs (`docs/`), tests, license, and citation |
 | `LICENSE` | MUST | OSI-approved license (Apache-2.0 for docxology) |
 | `CITATION.cff` | MUST | CFF 1.2.0 with `title`, `authors`, `license`, `repository-code`, `version` |
-| `CHANGELOG.md` | MUST | Keep a Changelog format; newest released heading matches the package version; keeps `Unreleased` (SHOULD) |
+| `CHANGELOG.md` | MUST | Keep a Changelog format; the first version heading identifies the planned or released edition |
 | `AGENTS.md` | MUST | Working rules for human and AI contributors |
 | `CONTRIBUTING.md` | MUST | Development setup, contribution workflow, checks, release steps |
 | `pyproject.toml` | MUST | PEP 621 metadata declaring `[project].version` and dependencies (other stacks: equivalent manifest plus documented mapping) |
@@ -107,14 +107,17 @@ Additional rules:
 
 ## 7. Versioning and releases
 
-- The project MUST declare a version in `pyproject.toml` matching either
-  Semantic Versioning (`MAJOR.MINOR.PATCH`, optional pre-release/build suffix)
-  or calendar versioning (`YYYY.MM.DD` with optional `.N`).
-- The version MUST be consistent across:
-  1. `pyproject.toml` → `[project].version`
-  2. package `__version__` (`src/<package>/__init__.py`)
-  3. `CITATION.cff` → `version`
-  4. newest released `CHANGELOG.md` heading
+- Region Intel uses one calendar version per UTC date. Record the exact Git
+  commit to distinguish revisions on the same day.
+- The project version in `pyproject.toml`, `CITATION.cff`, `codemeta.json`,
+  `docs/manuscript/config.yaml` and the first version heading of `CHANGELOG.md`
+  MUST match in `YYYY.MM.DD` form. For example, `2027.01.02` identifies 2 January.
+- `package.json` and OpenAPI `info.version` MUST encode that same date as
+  three decimal integers without leading zeros (`2027.1.2`). No fourth component
+  is allowed.
+- Until release, mark the heading `(planned)`, omit `date-released` in the
+  citation and set `publication.release_status` to `unreleased`. At release,
+  record the actual release date. Keep earlier headings and identifiers intact.
 - `CHANGELOG.md` MUST follow Keep a Changelog and SHOULD keep an `Unreleased`
   section.
 - Releases SHOULD add `docs/releases/v<version>.md` and record validation

@@ -11,6 +11,11 @@ method/authentication/input/response authority. Generated
 serialization layout is not a contract. The release gate checks route/method
 parity and rejects deliberately malformed workflow/spec sources.
 
+The [endpoint index](../api/index.md) lists the explicit operations from
+OpenAPI. The Python renderer in `src/openapi_docs.py` orders routes by path
+and method. Follow the [API documentation guide](../api/README.md) to
+regenerate it and check for drift.
+
 ## Middleware and admission
 
 `applyMiddleware(req, socketIp?)` applies API method/authentication, request

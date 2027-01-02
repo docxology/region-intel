@@ -1,7 +1,13 @@
 [project]
 name = "region-intel"
-version = "3.3.1"
+version = "2027.01.02"
 license = "CC-BY-SA-4.0"
 description = "Region Intel is a Bun and TypeScript library for working with regional civic records. It maintains shared methods for evidence custody, corpus analysis, and publication. Regional deployments own their policy, source selection, accepted records, and delivery schedule."
 requires-python = ">=3.11"
 dependencies = []
+
+[project.optional-dependencies]
+docs = ["PyYAML>=6,<7", "pytest>=8"]
+
+[project.urls]
+Repository = "https://github.com/docxology/region-intel"

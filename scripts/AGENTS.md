@@ -4,7 +4,7 @@
 
 TypeScript entry points in `scripts/` delegate project logic to `src/` and run
 through Bun. The directory also contains shell setup/scheduling wrappers and a
-thin Python adapter for the external manuscript renderer.
+thin Python adapters for the manuscript renderer and endpoint index.
 
 ## Convention
 
@@ -17,6 +17,7 @@ thin Python adapter for the external manuscript renderer.
 
 | Script | npm alias | What it orchestrates (delegates to) |
 | :--- | :--- | :--- |
+| `build_api_docs.py` | `python scripts/build_api_docs.py [--check]` | REST endpoint index from OpenAPI (`src/openapi_docs.py`) |
 | `generate-docs.ts` | `bun run scripts/generate-docs.ts --write` / `--check` | TypeScript AST configuration/exports and structural OpenAPI inventories (`src/doc_inventory.ts`) |
 | `source-coverage.ts` | `bun run scripts/source-coverage.ts` | Read-only registry-grounded retained evidence; prints a bounded public assessment, writes nothing (`src/source_coverage.ts`) |
 | `weekly-check.ts` | `bun run weekly-check` | Full weekly health check: monitor + all 20 alerts (8 core + 12 extended) + news + meetings + analytics (`src/weekly_pipeline.ts`) |

@@ -1,12 +1,13 @@
 paper:
   title: "Regional civic intelligence through shared methods and explicit local policy"
-  version: "3.3.1"
+  version: "2027.01.02"
   subtitle: "Evidence custody and a reproducible offline corpus example"
 
 authors:
   - name: "Region Intel Contributors"
 
 publication:
+  release_status: unreleased
   repository_url: "https://github.com/docxology/region-intel"
   github_repository: "docxology/region-intel"
   transmission_bookends:

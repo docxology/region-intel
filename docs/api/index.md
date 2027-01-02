@@ -1,9 +1,9 @@
 # API reference — region-intel
 
-HTTP route authority: [`openapi.yaml`](../../openapi.yaml) (OpenAPI 3.0.3, version 3.3.1).
+HTTP route authority: [`openapi.yaml`](../../openapi.yaml) (OpenAPI 3.0.3, version 2027.1.2).
 Title: The Quadruplicate — Civic Intelligence API.
 
-This is the generated endpoint index for the REST surface; selected TypeScript exports are documented in [`../api-reference.md`](../api-reference.md) and module guides under [`../modules/`](../modules/README.md).
+This index lists the explicit REST operations. Selected TypeScript exports are documented in [`../api-reference.md`](../api-reference.md) and module guides under [`../modules/`](../modules/README.md).
 
 ## REST endpoints
 
@@ -20,12 +20,12 @@ This is the generated endpoint index for the REST surface; selected TypeScript e
 | GET | `/api/analytics/embeddings` |
 | GET | `/api/analytics/overview` |
 | GET | `/api/analytics/stats` |
+| GET | `/api/annotations` |
 | POST | `/api/annotations` |
 | DELETE | `/api/annotations` |
-| GET | `/api/annotations` |
 | GET | `/api/article/{guid}` |
-| POST | `/api/chat` |
 | GET | `/api/chat` |
+| POST | `/api/chat` |
 | POST | `/api/chat/stream` |
 | GET | `/api/citations/index` |
 | GET | `/api/citations/{guid}` |

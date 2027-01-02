@@ -41,7 +41,7 @@ The [Crescent compatibility guide](reference-application.md) documents the retai
 - **Scripts**: [`scripts/`](../scripts/) — thin TypeScript orchestrators
 - **Tests**: [`tests/`](../tests/) — run `bun run validate` for the authoritative gate
 - **Output**: `output/` (gitignored)
-- **OpenAPI**: `openapi.yaml` — OpenAPI 3.0.3 spec (v3.3.1)
+- **OpenAPI**: `openapi.yaml` — OpenAPI 3.0.3 spec (v2027.1.2)
 
 ## Updating Docs
 

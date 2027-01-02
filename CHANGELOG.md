@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [2027.01.02] (planned)
+
+### Changed
+
+- Use calendar versions for development. The package and OpenAPI document
+  use the same date without leading zeros to meet npm version syntax.
+- Generate the endpoint index from OpenAPI and check it for drift.
+
 ### Fixed
 
 - Link the unchanged methods diagram from `docs/manuscript/figures/` and

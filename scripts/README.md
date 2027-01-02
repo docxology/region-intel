@@ -15,6 +15,7 @@ and do not inherit every Crescent adapter or authored surface.
 
 | Script | Purpose | Delegates to | Command |
 | :--- | :--- | :--- | :--- |
+| `build_api_docs.py` | Generate or check the REST endpoint index | `src/openapi_docs.py` | `python scripts/build_api_docs.py [--check]` |
 | `generate-docs.ts` | Generate/check configuration, exports, structural HTTP inventories and the full GitHub README projection | `src/doc_inventory.ts` | `bun run scripts/generate-docs.ts --write` / `--check` |
 | `source-coverage.ts` | Read-only retained catalog/geography/access and primary evidence limits | `src/source_coverage.ts` | `bun run scripts/source-coverage.ts` |
 | `weekly-check.ts` | Full weekly health check (all monitors) | `src/weekly_pipeline.ts` | `bun run weekly-check` |
