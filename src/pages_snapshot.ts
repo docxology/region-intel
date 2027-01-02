@@ -886,12 +886,9 @@ export function buildPagesFeedXml(snapshot: PagesSnapshot): string {
     const title = feedItemTitle(alert);
     if (!title) continue;
     const monitor = typeof alert.monitor === "string" ? alert.monitor : "unknown";
-    // A snapshot refresh can change checkedAt without changing the alert.
-    const observation = [alert.timestamp, alert.date].find(
-      value => typeof value === "string" && Number.isFinite(Date.parse(value))
-    );
-    const instant = typeof observation === "string" ? Date.parse(observation) : null;
-    const guid = `urn:quadruplicate:alert:${publicationHash(JSON.stringify([monitor, title, instant]))}`;
+    // A monitor refresh can change timestamp even when its headline is unchanged.
+    const source = typeof alert.source === "string" ? alert.source.trim() : "";
+    const guid = `urn:quadruplicate:alert:${publicationHash(JSON.stringify([monitor, source, title]))}`;
     items.push({
       title: sanitizeRenderedText(`Alerts \u00b7 ${monitor}: ${title}`),
       link: `${PAGES_SITE_URL}/#alerts`,

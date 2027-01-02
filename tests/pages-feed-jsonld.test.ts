@@ -74,9 +74,9 @@ describe("lane3: syndication feed (§3.6)", () => {
 
   test("alert GUIDs distinguish alerts and stay stable when a snapshot refreshes", () => {
     const current = [
-      { monitor: "tides", summary: "High tide advisory", timestamp: "2026-08-27T09:00:00Z" },
-      { monitor: "tides", summary: "High tide advisory", timestamp: "2026-08-27T11:00:00Z" },
-      { monitor: "roads", summary: "Bridge closed for maintenance", checkedAt: "2026-08-27T10:00:00Z" },
+      { monitor: "tides", source: "Harbor station", summary: "High tide advisory", timestamp: "2026-08-27T09:00:00Z" },
+      { monitor: "tides", source: "River station", summary: "High tide advisory", timestamp: "2026-08-27T09:00:00Z" },
+      { monitor: "roads", summary: "Bridge closed for maintenance", timestamp: "2026-08-27T10:00:00Z" },
     ];
     const news = [{ title: "Budget review", link: "https://example.com/budget" }];
     const first = buildPagesFeedXml(snapshotFixture({ news, alerts: { composite: null, current } }));
@@ -86,9 +86,9 @@ describe("lane3: syndication feed (§3.6)", () => {
       alerts: {
         composite: null,
         current: [
-          { ...current[2], checkedAt: "2026-08-28T06:00:00Z" },
-          current[1]!,
-          { ...current[0], timestamp: "2026-08-27T02:00:00-07:00" },
+          { ...current[2], timestamp: "2026-08-28T06:00:00Z" },
+          { ...current[1], timestamp: "2026-08-28T07:00:00Z" },
+          { ...current[0], timestamp: "2026-08-28T08:00:00Z" },
         ],
       },
     }));
