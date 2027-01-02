@@ -49,8 +49,8 @@ export interface TransportOptions {
   allowPrivateHosts?: readonly string[];
   /** Called for every redirect destination, before its request. */
   beforeRequest?: (url: URL, signal: AbortSignal) => Promise<void>;
-  /** Admit one synchronous pinned dispatch; response bodies never hold admission. */
-  admitRequest?: (url: URL, signal: AbortSignal, start: () => void) => Promise<void>;
+  /** Admit one pinned dispatch. Await start() for the outgoing write, independent of the response body. */
+  admitRequest?: (url: URL, signal: AbortSignal, start: () => Promise<void>) => Promise<void>;
   resolver?: (hostname: string) => Promise<Array<{ address: string; family: number }>>;
 }
 
@@ -146,9 +146,15 @@ export async function waitWithSignal(ms: number, signal: AbortSignal): Promise<v
   });
 }
 
-async function requestPinned(destination: Awaited<ReturnType<typeof validateDestination>>, options: TransportOptions, signal: AbortSignal): Promise<Response> {
+function requestPinned(destination: Awaited<ReturnType<typeof validateDestination>>, options: TransportOptions, signal: AbortSignal): { response: Promise<Response>; written: Promise<void> } {
   const { url, address, family } = destination;
-  return new Promise<Response>((resolve, reject) => {
+  const written = Promise.withResolvers<void>();
+  const cancelWrite = () => written.reject(signal.reason);
+  const removeCancellation = () => signal.removeEventListener("abort", cancelWrite);
+  signal.addEventListener("abort", cancelWrite, { once: true });
+  if (signal.aborted) cancelWrite();
+  void written.promise.then(removeCancellation, removeCancellation);
+  const response = new Promise<Response>((resolve, reject) => {
     const headers = Object.fromEntries(new Headers(options.headers).entries());
     headers["accept-encoding"] ??= "identity";
     const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(url, {
@@ -186,8 +192,16 @@ async function requestPinned(destination: Awaited<ReturnType<typeof validateDest
         resolve(new Response([204, 205, 304].includes(status) ? null : Buffer.concat(chunks), { status, statusText: response.statusMessage, headers: resultHeaders }));
       });
     });
-    request.on("error", reject); request.end(options.body);
+    request.once("finish", written.resolve);
+    request.once("close", () => {
+      if (!request.writableFinished) written.reject(new TransportError("network", redactUrl(url.toString()), "Pinned request closed before writing"));
+    });
+    request.on("error", error => { written.reject(error); reject(error); });
+    request.end(options.body);
   });
+  // Observe a synchronous construction error and allow callers that only await the response.
+  void response.catch(written.reject);
+  return { response, written: written.promise };
 }
 
 /** Total deadline includes DNS, destination policy, redirects and complete body. */
@@ -228,9 +242,9 @@ export async function boundedHttpFetch(value: string, options: TransportOptions 
           throwIfAborted(signal, current);
           if (!admissionOpen) throw new TransportError("network", redactUrl(current), "Request admission already settled");
           if (pending) throw new TransportError("network", redactUrl(current), "Request admission dispatched more than once");
-          pending = requestPinned(destination, { ...options, headers: Object.fromEntries(headers) }, AbortSignal.any([signal, dispatchController.signal]));
-          // A callback may yield after dispatch; observe rejection immediately.
-          void pending.catch(() => {});
+          const request = requestPinned(destination, { ...options, headers: Object.fromEntries(headers) }, AbortSignal.any([signal, dispatchController.signal]));
+          pending = request.response;
+          return request.written;
         };
         try {
           if (options.admitRequest) await options.admitRequest(scope?.fixture ? new URL(originalValue) : destination.url, signal, start);

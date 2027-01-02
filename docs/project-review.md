@@ -245,8 +245,9 @@ an adopted City ordinance nor human legal review; legal dates remain null.
 
 Acquisition uses finite parent budgets, streamed wire/decoded caps, DNS/IP and
 redirect policy, request-path robots evaluation and credential redaction. Direct
-HTTP dispatch admissions are measured from actual pinned starts, including
-robots and redirects; delayed callbacks cannot consume a slot before dispatch.
+HTTP dispatch admissions are paced from completion of each pinned request's
+outgoing write, including robots and redirects. Response headers and bodies
+do not hold the admission queue.
 Shipped Pages helper behavior runs in an owned finite child, with bounded
 evaluation, deferred work and primitive diagnostic serialization. A failed or
 stalled evaluator rejects publication rather than blocking its controller.

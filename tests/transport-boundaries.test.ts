@@ -229,10 +229,10 @@ describe("robots and concurrent host policy", () => {
     } finally { owner.abort(); queued.abort(); server.stop(true); resetConnectorState(); }
   });
   test("robots misses and cross-host redirects use separate dispatch admissions", async () => {
-    const starts = new Map<string, number[]>();
+    const starts = new Map<string, Array<{ path: string; at: number }>>();
     const record = (req: Request) => {
       const url = new URL(req.url); const times = starts.get(url.host) ?? [];
-      times.push(Date.now()); starts.set(url.host, times); return url;
+      times.push({ path: url.pathname, at: performance.now() }); starts.set(url.host, times); return url;
     };
     const target = Bun.serve({ port: 0, fetch: req => new Response(record(req).pathname === "/robots.txt" ? "User-agent: *\nAllow: /" : "target") });
     const origin = Bun.serve({ port: 0, fetch: req => {
@@ -241,11 +241,36 @@ describe("robots and concurrent host policy", () => {
         : url.pathname === "/redirect" ? new Response(null, { status: 302, headers: { Location: `http://localhost:${target.port}/final` } }) : new Response("origin");
     } });
     try {
-      resetConnectorState();
       const options = { ...fixturePolicy, label: "robots redirect", minIntervalMs: 25, retry: false };
-      expect(await Promise.all(["redirect", "other"].map(path => boundedFetchText(`http://localhost:${origin.port}/${path}`, options)))).toEqual(["target", "origin"]);
-      for (const times of starts.values()) for (let i = 1; i < times.length; i++) expect(times[i] - times[i - 1]).toBeGreaterThanOrEqual(15);
-      expect(starts.get(`localhost:${target.port}`)?.length).toBe(2);
-    } finally { origin.stop(true); target.stop(true); resetConnectorState(); }
+      // Keep client timers separate from the receiving event loop so delayed
+      // receiver callbacks do not share the client's own scheduling delays.
+      const client = `
+        import { boundedFetchText } from ${JSON.stringify(new URL("../src/alerts/connector.ts", import.meta.url).href)};
+        const origin = ${JSON.stringify(`http://localhost:${origin.port}`)};
+        const options = ${JSON.stringify(options)};
+        const { channel } = await import("node:diagnostics_channel");
+        const requests = channel("http.client.request.start");
+        let stalled = false;
+        const stallFirstWrite = () => {
+          requests.unsubscribe(stallFirstWrite);
+          queueMicrotask(() => {
+            const until = performance.now() + 45;
+            while (performance.now() < until) {}
+            stalled = true;
+          });
+        };
+        requests.subscribe(stallFirstWrite);
+        const payloads = await Promise.all(["redirect", "other"].map(path => boundedFetchText(origin + "/" + path, options)));
+        console.log(JSON.stringify({ payloads, stalled }));
+      `;
+      const result = await runBoundedChild([process.execPath, "--eval", client], { timeoutMs: 4000, maxBytes: 16_000 });
+      expect(result.stderr).toBe(""); expect(result.status).toBe("ok"); expect(result.reaped).toBe(true);
+      expect(JSON.parse(result.stdout)).toEqual({ payloads: ["target", "origin"], stalled: true });
+      for (const times of starts.values()) for (let i = 1; i < times.length; i++) expect(times[i].at - times[i - 1].at).toBeGreaterThanOrEqual(15);
+      expect(starts.get(`localhost:${target.port}`)?.map(start => start.path)).toEqual(["/robots.txt", "/final"]);
+      const originPaths = starts.get(`localhost:${origin.port}`)?.map(start => start.path) ?? [];
+      expect(originPaths[0]).toBe("/robots.txt");
+      expect(originPaths.filter(path => path !== "/robots.txt").sort()).toEqual(["/other", "/redirect"]);
+    } finally { origin.stop(true); target.stop(true); }
   });
 });
